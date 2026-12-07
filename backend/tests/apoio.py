@@ -21,6 +21,7 @@ ARQUIVOS_DE_DADOS = (
     "lojas.csv",
     "cobertura_minima.csv",
     "feriados.csv",
+    "preferencias.csv",
 )
 
 

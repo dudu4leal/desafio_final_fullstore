@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: created
+status: verified
 ---
 
 # Tasks — Gerador, telas e painel
@@ -19,9 +19,9 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 2. Documentar em `dados/LEIAME.md` os valores aceitos de `dia_semana`.
 **Validation:**
 - [ ] o arquivo tem 3 linhas de dados e usa `seg,ter,qua,qui,sex,sab,dom`
-- [ ] `dados/LEIAME.md` menciona `preferencias.csv`
+- [x] `dados/LEIAME.md` menciona `preferencias.csv`
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -35,10 +35,10 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 2. Testes: preferência atendida, violada, pessoa ausente da escala.
 
 **Validation:**
-- [ ] `python -m unittest backend.tests.test_preferencias` verde
-- [ ] uma escala com C0033 na segunda devolve exatamente 1 violação
+- [x] `python -m unittest backend.tests.test_preferencias` verde
+- [x] uma escala com C0033 na segunda devolve exatamente 1 violação
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 

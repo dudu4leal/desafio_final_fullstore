@@ -11,7 +11,7 @@ Fluxo (`CONTEXTO-IA.md` §2.1): `proposed` → `planned` → `created` → `veri
 |---|---|---|---|
 | 1 | [escala-base](specs/1-escala-base/requirements.md) | audited | ADR-001…005, ADR-008 |
 | 2 | [feriado](specs/2-feriado/requirements.md) | audited | 1, ADR-006 |
-| 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | planned | 1, 2 |
+| 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | verified | 1, 2, ADR-007 |
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ funcionários e o `saida/escala.json` válido.
 
 1. Spec 1 — auditada. O código está em `37a5d60` e a suíte em `test_servidor.py` cobre HTTP de ponta a ponta.
 2. Spec 2 — auditada (calendário, regra e contexto).
-3. Spec 3 — a maior. Só começa depois de 1 e 2 auditadas, porque o gerador precisa do verificador completo.
+3. Spec 3 — documentos verificados; começa agora, com 1 e 2 auditadas.
 
 ## Restrições que valem para todas as specs
 

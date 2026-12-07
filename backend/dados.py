@@ -23,6 +23,7 @@ from .dominio.modelo import (
     Periodo,
     data_iso,
 )
+from .dominio.preferencias import Preferencia, indice_do_dia
 from .erros import CodigoErro, ErroAplicacao
 
 COLUNAS_COLABORADOR = (
@@ -142,6 +143,27 @@ def carregar_feriados(caminho: Path) -> list[Feriado]:
             )
         feriados.append(Feriado(data, nome))
     return feriados
+
+
+def carregar_preferencias(caminho: Path) -> list[Preferencia]:
+    """Lê os pedidos do gerente. Dia desconhecido ou pessoa ausente vira erro com código."""
+    preferencias = []
+    for linha in _ler_csv(caminho, ("colaborador_id", "dia_semana")):
+        colaborador_id = (linha["colaborador_id"] or "").strip()
+        codigo = (linha["dia_semana"] or "").strip().lower()
+        if not colaborador_id:
+            raise ErroAplicacao(
+                CodigoErro.PREFERENCIA_INVALIDA, "preferência sem colaborador_id"
+            )
+        try:
+            dia = indice_do_dia(codigo)
+        except ValueError:
+            raise ErroAplicacao(
+                CodigoErro.PREFERENCIA_INVALIDA,
+                f"preferência de {colaborador_id} com dia inválido: {codigo!r}",
+            ) from None
+        preferencias.append(Preferencia(colaborador_id, dia))
+    return preferencias
 
 
 def carregar_lojas(caminho: Path) -> dict[str, dict[str, str]]:

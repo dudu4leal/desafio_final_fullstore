@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: created
+status: verified
 ---
 
 # Design — Gerador, telas e painel
@@ -38,7 +38,7 @@ O ponto central: **o gerador não tem autoridade para dizer que a escala está b
 | `backend/servico.py` | `sugerir_escala` (carrega, gera, aprova), `alterar_colaborador` |
 | `backend/dados.py` | `carregar_preferencias`, `atualizar_colaborador` |
 | `backend/api/servidor.py` | Rotas `POST /api/escala/sugerir`, `PUT /api/colaboradores/<id>`, `GET /painel` |
-| `frontend/lojista.html` | Cadastro em duas etapas, listagem com ações, grade com EDIT e GERAR |
+| `frontend/index.html` | Cadastro em duas etapas, listagem com ações, grade com EDIT e GERAR |
 | `frontend/painel.html` | Painel somente leitura dos funcionários |
 | `dados/preferencias.csv` | Preferências explícitas |
 
@@ -107,6 +107,9 @@ orçamento é um teto, então o término é provado.
 | `/` — lojista | Lista de colaboradores; grade de 28 dias × 11 pessoas; painel de pontos de atenção | Cadastrar em duas etapas, alterar, desligar, marcar célula (EDIT), GERAR, Verificar, Salvar |
 | `/painel` — funcionários | Escala do período inteiro, somente leitura | Nenhuma |
 
+A grade marca os feriados recebidos de `/api/contexto` e não cobra cobertura mínima neles, coerente com a
+spec 2. O rodapé de cobertura mostra `—` no dia de feriado.
+
 O front consome `GET /api/contexto` (loja, período, cobertura, feriados), `GET /api/colaboradores`,
 `GET /api/escala`, `POST /api/escala`, `POST /api/escala/verificar` e `POST /api/escala/sugerir`. O painel
 consome apenas as três primeiras.
@@ -136,9 +139,10 @@ backend/servico.py                     # + sugerir_escala, alterar_colaborador
 backend/api/servidor.py                # + 3 rotas
 backend/tests/test_preferencias.py     # novo
 backend/tests/test_gerador.py          # novo
-frontend/lojista.html                  # novo
-frontend/painel.html                   # novo
-frontend/app.css                       # novo
+frontend/index.html                    # novo (reaproveitado do stash)
+frontend/app.js                        # novo (reaproveitado do stash)
+frontend/style.css                     # novo (reaproveitado do stash)
+frontend/painel.html                   # novo: somente leitura
 ```
 
 ## Testing Strategy (`python -m unittest`)

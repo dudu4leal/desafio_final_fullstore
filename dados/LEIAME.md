@@ -12,6 +12,7 @@ Os CSV usam vírgula como separador e UTF-8. No Excel, abra por Dados > De Texto
 | `cobertura_minima.csv` | Quantas pessoas a loja precisa ter, no mínimo, em cada dia da semana |
 | `ferias.csv` | Quem tem férias no período, do primeiro ao último dia, inclusive |
 | `feriados.csv` | Dias em que a loja não abre. Vale para a loja toda |
+| `preferencias.csv` | Dias da semana em que cada pessoa pediu para folgar. São restrições do gerador, não regras |
 
 ## Colunas
 
@@ -39,3 +40,14 @@ Uma coluna por dia da semana, de `seg` a `dom`, com o número mínimo de pessoas
 Ninguém é escalado num dia de feriado, e o dia não entra na conta de cobertura mínima. O arquivo vale para a
 loja toda; se ele faltar, a verificação falha com `ARQUIVO_AUSENTE`, porque um calendário ausente produziria
 escala errada em silêncio.
+
+**`preferencias.csv`**
+
+| Coluna | O que é |
+| --- | --- |
+| `colaborador_id` | O código da pessoa |
+| `dia_semana` | `seg`, `ter`, `qua`, `qui`, `sex`, `sab` ou `dom` |
+
+São pedidos do gerente: o gerador é obrigado a atendê-los, mas o verificador **não** os aponta como ponto de
+atenção. Uma preferência que colida com a cobertura mínima faz o gerador falhar com o motivo, em vez de
+produzir escala inválida.
