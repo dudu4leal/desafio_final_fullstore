@@ -1,6 +1,6 @@
 ---
 name: feriado
-status: implemented
+status: audited
 ---
 
 # Design — Feriado
@@ -84,6 +84,8 @@ contexto
   → { "loja": ..., "periodo": ..., "cobertura": ..., "feriados": [ {"data", "nome"} ] }
 ```
 
+`contexto` devolve o calendário inteiro, sem filtrar pelo período: é o calendário da loja, não o recorte da escala.
+
 ```
 verificar.cmd <arquivo>
   → cli.main → servico.verificar_escala  (mesmo caminho acima)
@@ -104,7 +106,9 @@ verificar.cmd <arquivo>
 
 `_feriado` percorre **todos** os IDs escalados no dia, inclusive ID desconhecido e o gerente. Ela roda depois de
 `_desconhecido`, e a ordenação final por `(data, tipo, colaborador)` garante que um mesmo dia possa ter
-`colaborador_desconhecido` e `feriado` para o mesmo ID, nessa ordem alfabética de tipo.
+`colaborador_desconhecido` e `feriado` para o mesmo ID, nessa ordem alfabética de tipo. O ponto `feriado` é independente dos demais: escalar alguém de férias num
+feriado gera `feriado` **e** `indisponivel`; escalar no feriado sem fechar a carga gera `feriado` **e**
+`folgas_semana`. Nenhum ponto esconde o outro.
 
 ## File / Module Layout
 
@@ -140,6 +144,9 @@ backend/
 | 11 | Domingo de feriado, pessoa escalada nos outros domingos | sem `domingo_no_mes` |
 | 12 | Semana com 3 feriados e carga 5 | sem `folgas_semana`; com 2 feriados, ainda acusa |
 | 13 | `contexto()` | traz `feriados` com data e nome |
+| 14 | Semana válida com 1 feriado: 5 dias trabalhados em 6 abertos | nenhum ponto |
+| 15 | Pessoa de férias e escalada no feriado | `feriado` **e** `indisponivel`, nessa ordem |
+| 16 | Pessoa escalada no feriado e abaixo da carga | `feriado` **e** `folgas_semana` |
 
 ## Riscos
 

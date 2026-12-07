@@ -1,6 +1,6 @@
 ---
 name: feriado
-status: implemented
+status: audited
 references: [ADR-006]
 ---
 
@@ -36,12 +36,12 @@ Com feriado como dado e regra:
 | ID | O que | Aceite | Valor |
 |---|---|---|---|
 | FR-001 | Ler `dados/feriados.csv` (`data`, `nome`) | Devolve `list[Feriado]` na ordem do arquivo. Data fora de `AAAA-MM-DD` → `DATA_INVALIDA`; `nome` vazio → `FERIADO_INVALIDO`; arquivo só com cabeçalho → lista vazia; arquivo ausente → `ARQUIVO_AUSENTE`; data repetida → vale o nome da última linha, sem erro | V3 |
-| FR-002 | Ninguém escalado em feriado | Ponto `feriado` com `data` = o dia e `colaborador` = o ID, tanto em `POST /api/escala/verificar` quanto na saída do `verificar.cmd`. A `mensagem` segue o formato de FR-002a | V3 |
+| FR-002 | Ninguém escalado em feriado | Ponto `feriado` com `data` = o dia e `colaborador` = o ID, tanto em `POST /api/escala/verificar` quanto na saída do `verificar.cmd`. A `mensagem` segue o formato de FR-002a. O ponto é gerado para cada ID escalado no dia, mesmo que esse ID também gere `indisponivel` ou `folgas_semana` | V3 |
 | FR-002a | Formato da mensagem do ponto `feriado` | Exatamente `"{pessoa} está escalado em {dd/mm} ({feriado}), mas a loja não abre em feriado."`, onde `{pessoa}` é o nome do colaborador ou, se o ID não estiver no quadro, o próprio ID | V3 |
 | FR-003 | Feriado fora da cobertura mínima | Um feriado sem ninguém escalado **não** gera `cobertura_minima`, qualquer que seja o mínimo do dia | V3 |
 | FR-004 | Feriado quebra sequência | Regras 2 e 3 contam feriado como dia sem trabalho, mesmo que alguém esteja escalado no feriado | V3 |
 | FR-005 | Regra 1 isenta semana sem dias abertos suficientes | Semana com `dias_abertos < dias_trabalho_semana` não gera `folgas_semana` para aquela pessoa | V3 |
-| FR-006 | O contexto da tela expõe os feriados | `GET /api/contexto` devolve `feriados: [{ "data": "AAAA-MM-DD", "nome": "..." }]`, na ordem do arquivo | V3 |
+| FR-006 | O contexto da tela expõe os feriados | `GET /api/contexto` devolve `feriados: [{ "data": "AAAA-MM-DD", "nome": "..." }]`, na ordem do arquivo. É o calendário inteiro, inclusive datas fora do período da escala | V3 |
 
 ### Tipo novo no contrato
 

@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from backend.dados import carregar_feriados
-from backend.dominio.modelo import Disponibilidade, Feriado, Feriados
+from backend.dominio.modelo import Disponibilidade, Feriado, Feriados, Ferias
 from backend.dominio.regras import verificar
 from backend.erros import ErroAplicacao
 from backend.tests.apoio import DADOS, cobertura, colaborador, de_tipo, escala_entre, tipos
@@ -22,11 +22,11 @@ def _csv(linhas: str) -> Path:
     return caminho
 
 
-def _verificar(quadro, trabalham, inicio, fim, minimos=None, feriados=()):
+def _verificar(quadro, trabalham, inicio, fim, minimos=None, feriados=(), ferias=()):
     return verificar(
         escala_entre(inicio, fim, trabalham),
         quadro,
-        Disponibilidade(quadro, []),
+        Disponibilidade(quadro, list(ferias)),
         minimos if minimos is not None else cobertura(),
         Feriados(list(feriados)),
     )
@@ -148,6 +148,41 @@ class EfeitoNasRegras(unittest.TestCase):
         cobra = _verificar([ana], trabalham, *periodo, feriados=dois_feriados)
         (folga,) = de_tipo(cobra, "folgas_semana")
         self.assertEqual(folga.colaborador, "C0001")
+
+    def test_semana_valida_com_um_feriado_nao_acusa_nada(self):
+        ana = colaborador("C0001")
+        pontos = _verificar(
+            [ana],
+            {f"2027-03-{dia:02d}": ["C0001"] for dia in (22, 23, 24, 25, 27)},
+            date(2027, 3, 22),
+            date(2027, 3, 28),
+            feriados=[SEXTA_SANTA],
+        )
+        self.assertEqual(pontos, [])
+
+    def test_escalado_no_feriado_nao_esconde_outros_pontos(self):
+        ana = colaborador("C0001")
+        pontos = _verificar(
+            [ana],
+            {"2027-03-26": ["C0001"]},
+            date(2027, 3, 26),
+            date(2027, 3, 26),
+            feriados=[SEXTA_SANTA],
+            ferias=[Ferias("C0001", date(2027, 3, 26), date(2027, 3, 26))],
+        )
+        self.assertEqual([ponto.tipo for ponto in pontos], ["feriado", "indisponivel"])
+
+    def test_escalado_no_feriado_conta_como_dia_sem_trabalho(self):
+        ana = colaborador("C0001")
+        pontos = _verificar(
+            [ana],
+            {f"2027-03-{dia:02d}": ["C0001"] for dia in (22, 23, 24, 25, 26)},
+            date(2027, 3, 22),
+            date(2027, 3, 28),
+            feriados=[SEXTA_SANTA],
+        )
+        self.assertIn("feriado", tipos(pontos))
+        self.assertIn("folgas_semana", tipos(pontos))
 
 
 if __name__ == "__main__":

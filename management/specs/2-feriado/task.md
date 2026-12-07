@@ -1,6 +1,6 @@
 ---
 name: feriado
-status: implemented
+status: audited
 ---
 
 # Tasks — Feriado
@@ -71,10 +71,10 @@ Ordem obrigatória: spec 1 `audited`. O domínio, as regras, os dados e a API j�
 3. Regra 1 calcula `dias_abertos = 7 - feriados da semana` e isenta quando `dias_abertos < carga` (PS6, PS7).
 4. Nova `_feriado()` gerando o ponto com a mensagem exata de FR-002a, para todo ID escalado no dia.
 5. `verificar(..., feriados=None)` aceitando ausência para compatibilidade.
-6. Testes 7 a 12 da estratégia em `backend/tests/test_feriado.py`.
+6. Testes 7 a 12 e 14 a 16 da estratégia em `backend/tests/test_feriado.py`.
 
 **Validation:**
-- [x] os testes 7 a 12 passam, incluindo a mensagem exata e o ID desconhecido
+- [x] os testes 7 a 12 e 14 a 16 passam, incluindo a mensagem exata, o ID desconhecido e a convivência com férias
 - [x] `python -m unittest` completo continua verde
 
 **Status:** [x] done
