@@ -18,6 +18,7 @@ from .dominio.modelo import (
     Cobertura,
     Colaborador,
     Escala,
+    Feriado,
     Ferias,
     Periodo,
     data_iso,
@@ -127,6 +128,20 @@ def carregar_ferias(caminho: Path) -> list[Ferias]:
             )
         ferias.append(Ferias(colaborador_id, inicio, fim))
     return ferias
+
+
+def carregar_feriados(caminho: Path) -> list[Feriado]:
+    """Lê o calendário de feriados. A data é validada antes do nome, para a mensagem citar o dia."""
+    feriados = []
+    for linha in _ler_csv(caminho, ("data", "nome")):
+        data = _data(linha["data"], "data do feriado", "feriados.csv")
+        nome = (linha["nome"] or "").strip()
+        if not nome:
+            raise ErroAplicacao(
+                CodigoErro.FERIADO_INVALIDO, f"o feriado de {data:%d/%m} está sem nome"
+            )
+        feriados.append(Feriado(data, nome))
+    return feriados
 
 
 def carregar_lojas(caminho: Path) -> dict[str, dict[str, str]]:

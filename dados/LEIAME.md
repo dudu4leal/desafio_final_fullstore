@@ -11,6 +11,7 @@ Os CSV usam vírgula como separador e UTF-8. No Excel, abra por Dados > De Texto
 | `colaboradores.csv` | Quem trabalha na loja: cargo, admissão, desligamento e anotações do gerente |
 | `cobertura_minima.csv` | Quantas pessoas a loja precisa ter, no mínimo, em cada dia da semana |
 | `ferias.csv` | Quem tem férias no período, do primeiro ao último dia, inclusive |
+| `feriados.csv` | Dias em que a loja não abre. Vale para a loja toda |
 
 ## Colunas
 
@@ -27,3 +28,14 @@ Os CSV usam vírgula como separador e UTF-8. No Excel, abra por Dados > De Texto
 **`cobertura_minima.csv`**
 
 Uma coluna por dia da semana, de `seg` a `dom`, com o número mínimo de pessoas trabalhando.
+
+**`feriados.csv`**
+
+| Coluna | O que é |
+| --- | --- |
+| `data` | O dia do feriado, em `AAAA-MM-DD` |
+| `nome` | O nome do feriado, usado na mensagem do ponto de atenção. Obrigatório |
+
+Ninguém é escalado num dia de feriado, e o dia não entra na conta de cobertura mínima. O arquivo vale para a
+loja toda; se ele faltar, a verificação falha com `ARQUIVO_AUSENTE`, porque um calendário ausente produziria
+escala errada em silêncio.

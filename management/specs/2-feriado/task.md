@@ -1,6 +1,6 @@
 ---
 name: feriado
-status: verified
+status: implemented
 ---
 
 # Tasks — Feriado
@@ -18,10 +18,10 @@ Ordem obrigatória: spec 1 `audited`. O domínio, as regras, os dados e a API j�
 2. Em `dados/LEIAME.md`, acrescentar a linha da tabela e uma nota: o arquivo vale para a loja toda, ninguém é
    escalado no dia e o dia não é cobrado na cobertura mínima.
 **Validation:**
-- [ ] `dados/feriados.csv` tem 1 linha de dados e as 2 colunas
-- [ ] `dados/LEIAME.md` menciona `feriados.csv`
+- [x] `dados/feriados.csv` tem 1 linha de dados e as 2 colunas
+- [x] `dados/LEIAME.md` menciona `feriados.csv`
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -36,10 +36,10 @@ Ordem obrigatória: spec 1 `audited`. O domínio, as regras, os dados e a API j�
 3. Não tocar em `Disponibilidade` (ADR-006).
 
 **Validation:**
-- [ ] `python -c "from backend.dominio.modelo import Feriados; f = Feriados(); print('2027-03-26' in f)"` não quebra
-- [ ] `python -m unittest` completo continua verde (C1: `Feriados()` vazio não muda nada)
+- [x] `python -c "from backend.dominio.modelo import Feriados; f = Feriados(); print('2027-03-26' in f)"` não quebra
+- [x] `python -m unittest` completo continua verde (C1: `Feriados()` vazio não muda nada)
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -54,10 +54,10 @@ Ordem obrigatória: spec 1 `audited`. O domínio, as regras, os dados e a API j�
 3. `backend/tests/test_feriado.py` com os testes 1 a 6 da estratégia.
 
 **Validation:**
-- [ ] `python -m unittest backend.tests.test_feriado` verde
-- [ ] o CSV real devolve exatamente `[Feriado(2027-03-26, "Sexta-feira Santa")]`
+- [x] `python -m unittest backend.tests.test_feriado` verde
+- [x] o CSV real devolve exatamente `[Feriado(2027-03-26, "Sexta-feira Santa")]`
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -74,10 +74,10 @@ Ordem obrigatória: spec 1 `audited`. O domínio, as regras, os dados e a API j�
 6. Testes 7 a 12 da estratégia em `backend/tests/test_feriado.py`.
 
 **Validation:**
-- [ ] os testes 7 a 12 passam, incluindo a mensagem exata e o ID desconhecido
-- [ ] `python -m unittest` completo continua verde
+- [x] os testes 7 a 12 passam, incluindo a mensagem exata e o ID desconhecido
+- [x] `python -m unittest` completo continua verde
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -92,8 +92,8 @@ Ordem obrigatória: spec 1 `audited`. O domínio, as regras, os dados e a API j�
 4. Teste 13 da estratégia, em `backend/tests/test_servico.py`.
 
 **Validation:**
-- [ ] `python -m unittest` verde, incluindo o teste de `contexto`
-- [ ] `curl /api/contexto` mostra o feriado de 26/03
-- [ ] `verificar.cmd` numa escala com alguém no dia 26 imprime um ponto com `tipo: "feriado"`
+- [x] `python -m unittest` verde, incluindo o teste de `contexto`
+- [x] `curl /api/contexto` mostra o feriado de 26/03
+- [x] `verificar.cmd` numa escala com alguém no dia 26 imprime um ponto com `tipo: "feriado"`
 
-**Status:** [ ] pending
+**Status:** [x] done

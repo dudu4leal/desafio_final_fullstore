@@ -1,6 +1,6 @@
 ---
 name: feriado
-status: verified
+status: implemented
 references: [ADR-006]
 ---
 

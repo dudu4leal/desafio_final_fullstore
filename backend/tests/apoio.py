@@ -15,7 +15,13 @@ DADOS = RAIZ / "dados"
 PRIMEIRO = date(2027, 3, 1)  # segunda-feira
 ULTIMO = date(2027, 3, 28)  # domingo
 
-ARQUIVOS_DE_DADOS = ("colaboradores.csv", "ferias.csv", "lojas.csv", "cobertura_minima.csv")
+ARQUIVOS_DE_DADOS = (
+    "colaboradores.csv",
+    "ferias.csv",
+    "lojas.csv",
+    "cobertura_minima.csv",
+    "feriados.csv",
+)
 
 
 def repositorio_temporario(com_frontend: bool = False) -> Path:

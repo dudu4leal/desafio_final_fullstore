@@ -11,11 +11,12 @@ from .dados import (
     carregar_cobertura,
     carregar_colaboradores,
     carregar_escala,
+    carregar_feriados,
     carregar_ferias,
     carregar_lojas,
     salvar_escala,
 )
-from .dominio.modelo import Colaborador, Disponibilidade, Escala, Periodo, Ponto
+from .dominio.modelo import Colaborador, Disponibilidade, Escala, Feriados, Periodo, Ponto
 from .dominio.regras import verificar
 from .erros import CodigoErro, ErroAplicacao
 from .validacao import colaborador_do_pedido
@@ -62,6 +63,10 @@ class Caminhos:
     def cobertura(self) -> Path:
         return self.dados / "cobertura_minima.csv"
 
+    @property
+    def feriados(self) -> Path:
+        return self.dados / "feriados.csv"
+
 
 def listar_colaboradores(caminhos: Caminhos) -> list[Colaborador]:
     """Quadro da loja, sem o gerente e ordenado por ID, para a resposta ser estável."""
@@ -104,7 +109,8 @@ def verificar_escala(caminhos: Caminhos, escala: Escala) -> list[Ponto]:
     todos = carregar_colaboradores(caminhos.colaboradores)
     disponibilidade = Disponibilidade(todos, carregar_ferias(caminhos.ferias))
     cobertura = carregar_cobertura(caminhos.cobertura, escala.loja)
-    return verificar(escala, todos, disponibilidade, cobertura)
+    feriados = Feriados(carregar_feriados(caminhos.feriados))
+    return verificar(escala, todos, disponibilidade, cobertura, feriados)
 
 
 def contexto(caminhos: Caminhos) -> dict:
@@ -124,6 +130,10 @@ def contexto(caminhos: Caminhos) -> dict:
             "fim": PERIODO.fim.isoformat(),
         },
         "cobertura": dict(cobertura.por_dia_semana),
+        "feriados": [
+            {"data": feriado.data.isoformat(), "nome": feriado.nome}
+            for feriado in carregar_feriados(caminhos.feriados)
+        ],
     }
 
 

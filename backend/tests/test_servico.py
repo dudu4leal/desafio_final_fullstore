@@ -135,8 +135,9 @@ class EscalaSalva(unittest.TestCase):
             self.caminhos, escala_entre(date(2027, 3, 1), ULTIMO, {})
         )
         self.assertTrue(any(p.tipo == "cobertura_minima" for p in pontos))
+        # 28 dias menos 26/03, que é feriado e não tem cobertura mínima cobrada.
         self.assertEqual(
-            len([p for p in pontos if p.tipo == "cobertura_minima"]), 28
+            len([p for p in pontos if p.tipo == "cobertura_minima"]), 27
         )
 
     def test_loja_desconhecida(self):
@@ -155,6 +156,12 @@ class Contexto(unittest.TestCase):
         self.assertEqual(dados["loja"]["nome"], "Aurora Shopping Centro")
         self.assertEqual(dados["periodo"], {"inicio": "2027-03-01", "fim": "2027-03-28"})
         self.assertEqual(dados["cobertura"]["sab"], 8)
+
+    def test_traz_feriados(self):
+        dados = contexto(_repositorio())
+        self.assertEqual(
+            dados["feriados"], [{"data": "2027-03-26", "nome": "Sexta-feira Santa"}]
+        )
 
 
 if __name__ == "__main__":

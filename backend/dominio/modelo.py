@@ -83,6 +83,30 @@ class Ferias:
 
 
 @dataclass(frozen=True)
+class Feriado:
+    data: date
+    nome: str
+
+
+class Feriados:
+    """Dias em que a loja não abre. Conjunto vazio é válido.
+
+    Feriado não é indisponibilidade de ninguém: a loja inteira fecha. Por isso fica
+    separado de ``Disponibilidade`` (ADR-006) — misturar os dois isentaria todo mundo da
+    regra 1 em qualquer semana com feriado.
+    """
+
+    def __init__(self, feriados: Sequence[Feriado] = ()) -> None:
+        self._por_dia = {feriado.data: feriado.nome for feriado in feriados}
+
+    def __contains__(self, dia: date) -> bool:
+        return dia in self._por_dia
+
+    def nome(self, dia: date) -> str:
+        return self._por_dia.get(dia, "")
+
+
+@dataclass(frozen=True)
 class Cobertura:
     por_dia_semana: Mapping[str, int]
 
