@@ -4,6 +4,34 @@ Repositório modelo do Bloco 3. Cada participante cria a sua cópia, privada, a 
 
 **Comece pelo [BRIEFING.md](BRIEFING.md):** o problema, as regras da escala e o que entregar.
 
+## Como rodar
+
+Precisa só de **Python 3.10 ou mais novo**, executado da raiz do repositório. O sistema usa apenas a biblioteca padrão:
+não há nada para instalar, nem banco, nem chave de API.
+
+```bash
+python -m unittest                      # 123 testes (1 pulado, com o motivo no decorator)
+python -m backend.api.servidor          # sobe em http://127.0.0.1:8000/
+python -m backend.api.servidor 8771     # ou em outra porta
+```
+
+Com o servidor no ar:
+
+- **`/`** — tela do lojista: cadastro em duas etapas, listagem com alterar e desligar, grade do período com **EDIT** e
+  **GERAR**, e o painel de pontos de atenção.
+- **`/painel`** — a escala do período inteiro, somente leitura, para os funcionários.
+
+Para conferir a escala entregue no formato do contrato, sem precisar do servidor:
+
+```bat
+verificar.cmd saida\escala.json          :: imprime [] quando a escala não tem ponto de atenção
+```
+
+O resultado esperado para a escala deste repositório é `[]`. O botão **GERAR** (nível 3) existe e é determinístico, mas
+na instância da L004 ele ainda responde **409**: a busca esgota o orçamento de nós e devolve, no `detail`, a semana em
+que parou e os números de cada semana. A escala em `saida/escala.json` é válida e passa no `verificar.cmd` — o estado do
+gerador está em [`management/specs/4-gerador-cotas/task.md`](management/specs/4-gerador-cotas/task.md).
+
 ## Como começar
 
 Faça isto antes de o tempo começar a contar:
