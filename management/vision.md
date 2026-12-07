@@ -53,7 +53,7 @@ preferências, é trabalho repetitivo e caro. O desenho no papel pede um botão 
 falha com o motivo. Preferências do gerente entram como restrição dura, mas continuam invisíveis ao
 verificador.
 
-**Spec.** [3 — gerador-e-painel](specs/3-gerador-e-painel/requirements.md)
+**Specs.** [3 — gerador-e-painel](specs/3-gerador-e-painel/requirements.md) e [4 — gerador-cotas](specs/4-gerador-cotas/requirements.md), que faz o gerador resolver a instância sozinho.
 
 ## V5 — O funcionário consulta a própria escala
 

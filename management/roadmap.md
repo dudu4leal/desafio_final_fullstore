@@ -12,12 +12,14 @@ Fluxo (`CONTEXTO-IA.md` §2.1): `proposed` → `planned` → `created` → `veri
 | 1 | [escala-base](specs/1-escala-base/requirements.md) | audited | ADR-001…005, ADR-008 |
 | 2 | [feriado](specs/2-feriado/requirements.md) | audited | 1, ADR-006 |
 | 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | in-progress | 1, 2, ADR-007 |
+| 4 | [gerador-cotas](specs/4-gerador-cotas/requirements.md) | created | 3, ADR-007 |
 
 ```mermaid
 flowchart LR
     S1[1 escala-base] --> S2[2 feriado]
     S1 --> S3[3 gerador-e-painel]
     S2 --> S3
+    S3 --> S4[4 gerador-cotas]
 ```
 
 ## Escopo de cada spec
@@ -33,11 +35,16 @@ gerente como restrição dura e falha explícita quando não fechar. Mais o cada
 listagem (alterar, desligar, trocar dia), a grade com **EDIT** e **GERAR**, o painel somente leitura dos
 funcionários e o `saida/escala.json` válido.
 
+**4 — gerador-cotas.** Troca o mecanismo de busca para o gerador resolver a L004 sozinho: o domingo de folga
+passa a ser escolhido pela maior vaga, e cada semana fixa a cota de trabalho por dia antes de escolher pessoas.
+A borda, as telas e as regras não mudam.
+
 ## Ordem de execução
 
 1. Spec 1 — auditada. O código está em `37a5d60` e a suíte em `test_servidor.py` cobre HTTP de ponta a ponta.
 2. Spec 2 — auditada (calendário, regra e contexto).
-3. Spec 3 — documentos verificados; começa agora, com 1 e 2 auditadas.
+3. Spec 3 — implementada com duas tarefas abertas: o GERAR devolve 409 porque a busca não fecha a L004.
+4. Spec 4 — troca o mecanismo de busca do gerador. Só faz sentido depois da spec 3 auditada.
 
 ## Restrições que valem para todas as specs
 
