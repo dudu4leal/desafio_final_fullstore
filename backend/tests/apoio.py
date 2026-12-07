@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -12,6 +14,21 @@ DADOS = RAIZ / "dados"
 
 PRIMEIRO = date(2027, 3, 1)  # segunda-feira
 ULTIMO = date(2027, 3, 28)  # domingo
+
+ARQUIVOS_DE_DADOS = ("colaboradores.csv", "ferias.csv", "lojas.csv", "cobertura_minima.csv")
+
+
+def repositorio_temporario(com_frontend: bool = False) -> Path:
+    """Cópia temporária de ``dados/``: nenhum teste escreve nos dados de verdade."""
+    raiz = Path(tempfile.mkdtemp())
+    (raiz / "dados").mkdir()
+    (raiz / "saida").mkdir()
+    for nome in ARQUIVOS_DE_DADOS:
+        shutil.copy(DADOS / nome, raiz / "dados" / nome)
+    if com_frontend:
+        (raiz / "frontend").mkdir()
+        (raiz / "frontend" / "index.html").write_text("<h1>ok</h1>", encoding="utf-8")
+    return raiz
 
 
 def colaborador(

@@ -1,6 +1,6 @@
 ---
 name: escala-base
-status: implemented
+status: audited
 ---
 
 # Tasks — Escala base
@@ -73,6 +73,7 @@ válida como roteiro, porque todas têm validação executável.
 - [x] `GET /api/escala` sem arquivo responde 404 `ESCALA_NAO_ENCONTRADA`
 - [x] `GET /../dados/lojas.csv` responde 404, sem servir arquivo de fora de `frontend/`
 - [x] corpo inválido (`{isso`) responde 400 `JSON_INVALIDO`
+- [x] `python -m unittest backend.tests.test_servidor` cobre as rotas e os status sem `curl` (FR-009, E9, E10, E11)
 **Status:** [x] done
 
 ### Task 5
@@ -97,8 +98,8 @@ válida como roteiro, porque todas têm validação executável.
 2. Um teste por regra, com caso que viola e caso que não viola.
 3. Testes de serviço sobre cópia temporária de `dados/`.
 **Validation:**
-- [x] `python -m unittest` roda a suíte inteira e passa (70 testes no commit `37a5d60`)
-- [x] a suíte completa roda em menos de 5 s (medido: 0,09 s)
+- [x] `python -m unittest` roda a suíte inteira e passa (83 testes após a auditoria)
+- [x] a suíte completa roda em menos de 5 s (medido: 0,60 s)
 **Status:** [x] done
 
 ---

@@ -1,6 +1,6 @@
 ---
 name: escala-base
-status: implemented
+status: audited
 references: [ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-008]
 ---
 

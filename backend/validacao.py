@@ -68,6 +68,11 @@ def _data(dados: dict, campo: str, *, obrigatoria: bool) -> date | None:
 def _carga(valor: object) -> int:
     if valor is None or (isinstance(valor, str) and not valor.strip()):
         return CARGA_PADRAO
+    if isinstance(valor, bool):
+        # `int(True)` é 1: sem esta guarda, um booleano viraria carga de 1 dia.
+        raise ErroAplicacao(
+            CodigoErro.CARGA_INVALIDA, f"dias_trabalho_semana não é número: {valor!r}"
+        )
     try:
         dias = int(valor)  # type: ignore[arg-type]
     except (TypeError, ValueError):

@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import shutil
-import tempfile
 import unittest
 from datetime import date
-from pathlib import Path
 
-from backend.dominio.modelo import Periodo
+from backend.dominio.modelo import Escala, Periodo
 from backend.erros import ErroAplicacao
 from backend.servico import (
     Caminhos,
@@ -19,17 +16,11 @@ from backend.servico import (
     salvar_escala_da_loja,
     verificar_escala,
 )
-from backend.tests.apoio import DADOS, ULTIMO, escala_entre
+from backend.tests.apoio import ULTIMO, escala_entre, repositorio_temporario
 
 
 def _repositorio() -> Caminhos:
-    """Cópia temporária do repositório: os testes não escrevem nos dados de verdade."""
-    raiz = Path(tempfile.mkdtemp())
-    (raiz / "dados").mkdir()
-    (raiz / "saida").mkdir()
-    for nome in ("colaboradores.csv", "ferias.csv", "lojas.csv", "cobertura_minima.csv"):
-        shutil.copy(DADOS / nome, raiz / "dados" / nome)
-    return Caminhos(raiz)
+    return Caminhos(repositorio_temporario())
 
 
 class Listar(unittest.TestCase):
@@ -105,8 +96,23 @@ class Cadastrar(unittest.TestCase):
         )
         self.assertEqual(criado.dias_trabalho_semana, 5)
 
+    def test_carga_booleana_e_recusada(self):
+        # `int(True)` vale 1: sem guarda, um booleano viraria carga de 1 dia.
+        with self.assertRaises(ErroAplicacao) as erro:
+            cadastrar_colaborador(
+                self.caminhos,
+                {
+                    "id": "C0045",
+                    "nome": "Booleana",
+                    "cargo": "vendedor",
+                    "data_admissao": "2027-03-01",
+                    "dias_trabalho_semana": True,
+                },
+            )
+        self.assertEqual(erro.exception.codigo, "CARGA_INVALIDA")
 
-class Escala(unittest.TestCase):
+
+class EscalaSalva(unittest.TestCase):
     def setUp(self):
         self.caminhos = _repositorio()
 
@@ -134,10 +140,9 @@ class Escala(unittest.TestCase):
         )
 
     def test_loja_desconhecida(self):
-        from backend.tests.apoio import escala_entre as montar
-
-        escala = montar(date(2027, 3, 1), ULTIMO, {})
-        escala = type(escala)(loja="L999", periodo=escala.periodo, trabalham={})
+        escala = Escala(
+            loja="L999", periodo=Periodo(inicio=date(2027, 3, 1), fim=ULTIMO), trabalham={}
+        )
         with self.assertRaises(ErroAplicacao) as erro:
             verificar_escala(self.caminhos, escala)
         self.assertEqual(erro.exception.codigo, "LOJA_DESCONHECIDA")

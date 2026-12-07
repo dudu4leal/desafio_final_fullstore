@@ -1,6 +1,6 @@
 ---
 name: escala-base
-status: implemented
+status: audited
 ---
 
 # Design — Escala base
@@ -64,6 +64,8 @@ consulta (`Disponibilidade`).
 | `servico` | `salvar_escala_da_loja` | `(caminhos, escala) -> Escala` |
 | `servico` | `verificar_escala` | `(caminhos, escala) -> list[Ponto]` |
 | `servico` | `contexto` | `(caminhos) -> dict` |
+| `api.servidor` | `colaborador_para_dict` | `(colaborador: Colaborador) -> dict` |
+| `api.servidor` | `criar_servidor` | `(caminhos, porta=8000, host="127.0.0.1") -> ThreadingHTTPServer` |
 
 ## Component / Module Breakdown
 
@@ -197,6 +199,7 @@ backend/
     test_regras.py
     test_dados.py
     test_servico.py
+    test_servidor.py
 frontend/              # pasta servida pelo FR-009; conteúdo vem na spec 3
 saida/
   .gitkeep
@@ -214,10 +217,11 @@ Os `__init__.py` não são decorativos: sem eles, `python -m backend.api.cli` n�
 | `test_regras.py` | Uma classe por regra, com caso que viola e caso que não viola; escala perfeita devolve `[]`; ordem estável |
 | `test_dados.py` | Leitura dos CSV reais, rejeição de data inválida, carga fora de faixa, ida e volta do `escala.json`, tolerâncias do contrato |
 | `test_servico.py` | Casos de uso sobre cópia temporária de `dados/`: listar, cadastrar, duplicado, salvar e carregar, verificar, contexto |
+| `test_servidor.py` | Servidor HTTP de ponta a ponta em porta efêmera: cada rota, os status 200/201/400/404/422/501, o estático e o caminho com `..` (FR-009, E9, E10, E11) |
 
 Os testes nunca escrevem nos dados reais: copiam `dados/` para um diretório temporário.
-FR-009 e os status HTTP são verificados por `curl` (Task 4 do `task.md`), porque exercitam o servidor de ponta a
-ponta.
+Os testes de servidor sobem um `ThreadingHTTPServer` em porta efêmera, um por teste, com `poll_interval` curto
+para a suíte continuar abaixo de 5 s (NFR-005).
 
 ## Riscos
 
