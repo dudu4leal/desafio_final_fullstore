@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from .modelo import Cobertura, Colaborador, Disponibilidade, Escala, Feriados, Periodo
@@ -33,6 +33,44 @@ class Falha:
 
 class _OrcamentoEsgotado(Exception):
     """Sinal interno de término. Não sai do módulo."""
+
+
+@dataclass
+class _Contagem:
+    """Orçamento de nós compartilhado pelas semanas, com a medição de cada uma.
+
+    ``nos``, ``estados`` e ``acertos`` têm uma entrada por índice de semana: são o que
+    mostra se a memoização de falhas basta e o que o diagnóstico informa quando o
+    orçamento acaba.
+    """
+
+    orcamento: int
+    total: int = 0
+    estourou_em: int | None = None
+    nos: dict[int, int] = field(default_factory=dict)
+    estados: dict[int, int] = field(default_factory=dict)
+    acertos: dict[int, int] = field(default_factory=dict)
+
+    def gastar(self, indice_semana: int) -> None:
+        """Conta um nó visitado e estoura quando o orçamento acaba."""
+        self.total += 1
+        self.nos[indice_semana] = self.nos.get(indice_semana, 0) + 1
+        if self.total > self.orcamento:
+            self.estourou_em = indice_semana
+            raise _OrcamentoEsgotado
+
+    def estado(self, indice_semana: int) -> None:
+        self.estados[indice_semana] = self.estados.get(indice_semana, 0) + 1
+
+    def acerto(self, indice_semana: int) -> None:
+        self.acertos[indice_semana] = self.acertos.get(indice_semana, 0) + 1
+
+    def resumo(self, semanas: Sequence[Sequence[date]]) -> str:
+        return "; ".join(
+            f"{semana[0]:%d/%m}: {self.nos.get(indice, 0)} nós, "
+            f"{self.estados.get(indice, 0)} estados, {self.acertos.get(indice, 0)} acertos"
+            for indice, semana in enumerate(semanas)
+        )
 
 
 def capacidade_folga(
@@ -344,8 +382,8 @@ def _atribuir(
     cota: Mapping[int, int],
     disponibilidade: Disponibilidade,
     sequencia: Mapping[str, int],
-    orcamento: int,
-    nos: list[int],
+    contagem: _Contagem,
+    indice_semana: int,
 ) -> tuple[dict[str, tuple[int, ...]], dict[str, int]] | None:
     """Distribui as pessoas de modo que cada dia feche exatamente a sua cota."""
     ordem = sorted(
@@ -383,9 +421,7 @@ def _atribuir(
     resultado = {"fim": None}
 
     def buscar(posicao: int) -> bool:
-        nos[0] += 1
-        if nos[0] > orcamento:
-            raise _OrcamentoEsgotado
+        contagem.gastar(indice_semana)
         if posicao == len(ordem):
             resultado["fim"] = (dict(escolha), dict(sequencia))
             return True
@@ -437,11 +473,8 @@ def _atribuir(
                     escalados[indice] -= 1
         return False
 
-    try:
-        if buscar(0):
-            return resultado["fim"]
-    except _OrcamentoEsgotado:
-        return "orcamento"
+    if buscar(0):
+        return resultado["fim"]
     return None
 
 
@@ -462,7 +495,7 @@ def gerar_escala(
         return Falha(SOLVER_SEM_SOLUCAO, "o período não contém uma semana completa")
 
     preferidas = {preferencia.colaborador_id: preferencia.dia_semana for preferencia in preferencias}
-    nos = [0]
+    contagem = _Contagem(orcamento)
     ultima_falha = None
     # A atribuição do domingo muda o problema. Tentamos algumas variações determinísticas,
     # compartilhando o mesmo orçamento, até uma delas fechar o período.
@@ -475,10 +508,13 @@ def gerar_escala(
             continue
         sequencia = {pessoa.id: 0 for pessoa in pessoas}
         trabalham: dict[date, list[str]] = {}
+        # O memo de falhas atravessa as semanas, mas nunca as rotações: outra atribuição
+        # de domingo é outro problema.
+        falhas: set[tuple[int, tuple[int, ...]]] = set()
         try:
             if resolver_periodo(
                 loja, semanas, pessoas, disponibilidade, cobertura, feriados,
-                preferidas, domingos, sequencia, trabalham, nos, orcamento,
+                preferidas, domingos, sequencia, trabalham, contagem, falhas,
             ):
                 return Escala(
                     loja=loja,
@@ -488,9 +524,11 @@ def gerar_escala(
                     },
                 )
         except _OrcamentoEsgotado:
+            parou = semanas[contagem.estourou_em if contagem.estourou_em is not None else -1]
             return Falha(
                 SOLVER_SEM_SOLUCAO,
-                f"semana de {semanas[-1][0]:%d/%m}: orçamento de {orcamento} nós esgotado",
+                f"semana de {parou[0]:%d/%m}: orçamento de {orcamento} nós esgotado "
+                f"({contagem.resumo(semanas)})",
             )
     return ultima_falha or Falha(
         SOLVER_SEM_SOLUCAO,
@@ -500,17 +538,31 @@ def gerar_escala(
 
 def resolver_periodo(
     loja, semanas, pessoas, disponibilidade, cobertura, feriados,
-    preferidas, domingos, sequencia, trabalham, nos, orcamento,
+    preferidas, domingos, sequencia, trabalham, contagem, falhas,
 ) -> bool:
+    """Resolve as semanas em ordem, guardando em ``falhas`` os estados já provados impossíveis.
+
+    No começo de uma semana, o único estado que influencia o resto da busca é o vetor de
+    sequências (quantos dias seguidos cada pessoa trabalhou até o domingo anterior). Um
+    estado que falhou uma vez falha sempre, então revisitá-lo é retrabalho puro.
+    """
+
     def resolver(indice_semana: int) -> bool:
         if indice_semana == len(semanas):
             return True
+        # ``pessoas`` está ordenado por id, então a chave é determinística.
+        chave = (indice_semana, tuple(sequencia[pessoa.id] for pessoa in pessoas))
+        if chave in falhas:
+            contagem.acerto(indice_semana)
+            return False
+        contagem.estado(indice_semana)
         semana = semanas[indice_semana]
         preparada = _preparar_semana(
             semana, pessoas, disponibilidade, cobertura, feriados, preferidas, domingos,
             sequencia,
         )
         if isinstance(preparada, Falha):
+            falhas.add(chave)
             return False
         for total in range(preparada.total_maximo, preparada.total_minimo - 1, -1):
             primeira = _cota_proporcional(preparada, total)
@@ -520,14 +572,10 @@ def resolver_periodo(
                 [primeira], _cotas_lexicograficas(preparada, primeira, total)
             )
             for cota in candidatas:
-                nos[0] += 1
-                if nos[0] > orcamento:
-                    raise _OrcamentoEsgotado
+                contagem.gastar(indice_semana)
                 atribuida = _atribuir(
-                    preparada, cota, disponibilidade, sequencia, orcamento, nos
+                    preparada, cota, disponibilidade, sequencia, contagem, indice_semana
                 )
-                if atribuida == "orcamento":
-                    raise _OrcamentoEsgotado
                 if atribuida is None:
                     continue
                 combinacao, novo_estado = atribuida
@@ -544,6 +592,10 @@ def resolver_periodo(
                 sequencia.update(anterior)
                 for dia in marcados:
                     trabalham[dia].pop()
+        # Só chega aqui quem explorou tudo sem achar nada, o que é prova de infactibilidade.
+        # A saída por orçamento esgotado é exceção e não passa por este ponto de propósito:
+        # corte por tempo não é prova de nada.
+        falhas.add(chave)
         return False
 
     return resolver(0)
