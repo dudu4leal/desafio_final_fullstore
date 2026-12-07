@@ -15,3 +15,11 @@ build/
 # sistema
 .DS_Store
 Thumbs.db
+
+# ferramenta dscode (fora do escopo do desafio)
+.dscode/
+dscode.cmd
+dscode.mjs
+node.exe
+NOTICE
+LICENSE
