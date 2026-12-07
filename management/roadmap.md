@@ -9,7 +9,7 @@ Fluxo (`CONTEXTO-IA.md` §2.1): `proposed` → `planned` → `created` → `veri
 
 | # | Name | Status | References |
 |---|---|---|---|
-| 1 | [escala-base](specs/1-escala-base/requirements.md) | verified | ADR-001…005, ADR-008 |
+| 1 | [escala-base](specs/1-escala-base/requirements.md) | implemented | ADR-001…005, ADR-008 |
 | 2 | [feriado](specs/2-feriado/requirements.md) | planned | 1 |
 | 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | planned | 1, 2 |
 
@@ -35,8 +35,7 @@ funcionários e o `saida/escala.json` válido.
 
 ## Ordem de execução
 
-1. Spec 1 — documentos verificados; falta `in-progress` → `implemented` → `audited`. O código já existe desde
-   `37a5d60`, então a implementação é conferência, não construção.
+1. Spec 1 — implementada e conferida; falta apenas `audited`. O código está em `37a5d60`.
 2. Spec 2 — pequena e isolada, com teste próprio.
 3. Spec 3 — a maior. Só começa depois de 1 e 2 auditadas, porque o gerador precisa do verificador completo.
 
@@ -53,7 +52,7 @@ funcionários e o `saida/escala.json` válido.
 ## Documentos de apoio
 
 | Arquivo | Conteúdo |
-|---|---|
+|---|---|---|---|
 | [vision.md](vision.md) | Por que o sistema existe, em V1…V6 |
 | [arch.md](arch.md) | Camadas, componentes, contratos e fluxo |
 | [adr.md](adr.md) | Decisões de arquitetura |

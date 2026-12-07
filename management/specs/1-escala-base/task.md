@@ -1,6 +1,6 @@
 ---
 name: escala-base
-status: verified
+status: implemented
 ---
 
 # Tasks — Escala base
