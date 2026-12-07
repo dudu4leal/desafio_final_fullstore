@@ -7,11 +7,11 @@ Fluxo (`CONTEXTO-IA.md` §2.1): `proposed` → `planned` → `created` → `veri
 
 ## Specs
 
-| # | Nome | Status | Depende de | Nota |
-|---|---|---|---|---|
-| 1 | [escala-base](specs/1-escala-base/requirements.md) | `implemented` | — | Código no commit `37a5d60`, 70 testes verdes. Documento escrito **depois** do código: verificação documental pendente |
-| 2 | [feriado](specs/2-feriado/requirements.md) | `created` | 1 | Regra nova pedida no desenho do papel |
-| 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | `created` | 1, 2 | Nível 3 (GERAR), todas as telas e o painel dos funcionários |
+| # | Name | Status | References |
+|---|---|---|---|
+| 1 | [escala-base](specs/1-escala-base/requirements.md) | verified | ADR-001…005, ADR-008 |
+| 2 | [feriado](specs/2-feriado/requirements.md) | planned | 1 |
+| 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | planned | 1, 2 |
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,8 @@ funcionários e o `saida/escala.json` válido.
 
 ## Ordem de execução
 
-1. Spec 1 — implementada; faltam `created` → `verified` → `audited`.
+1. Spec 1 — documentos verificados; falta `in-progress` → `implemented` → `audited`. O código já existe desde
+   `37a5d60`, então a implementação é conferência, não construção.
 2. Spec 2 — pequena e isolada, com teste próprio.
 3. Spec 3 — a maior. Só começa depois de 1 e 2 auditadas, porque o gerador precisa do verificador completo.
 

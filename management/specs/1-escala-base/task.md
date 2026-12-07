@@ -1,12 +1,18 @@
 ---
 name: escala-base
-status: implemented
+status: verified
 ---
 
 # Tasks — Escala base
 
 > Tarefas escritas **depois** da implementação (commit `37a5d60`). Os itens marcados foram conferidos rodando a
 > validação, não por memória.
+
+**Estado das tarefas.** Nenhuma tarefa está `pending`: o código desta spec já existe e a suíte passa. O
+marcador `[x]` é evidência de execução, não promessa. Se a implementação for refeita, cada tarefa continua
+válida como roteiro, porque todas têm validação executável.
+
+## Tasks
 
 ### Task 1
 **Objective:** Ler os dados da loja e rejeitar o que estiver fora do padrão.
@@ -24,15 +30,17 @@ status: implemented
 
 ### Task 2
 **Objective:** Modelar período, colaborador, férias, cobertura e escala.
-**Requirements Covered:** FR-001, P2, P3
+**Requirements Covered:** FR-001, P2, P3, P8
 **Design References:** ADR-001, ADR-005
 **Actions:**
 1. `backend/dominio/modelo.py` com `Periodo` (dias, semanas, domingos, semana inteira).
 2. `Colaborador.eh_gerente` por cargo, sem caixa nem espaços.
 3. `Disponibilidade` com admissão, desligamento e férias, todos inclusivos, filtrando o gerente.
+4. `Escala.periodo` construído a partir de `inicio`/`fim` do arquivo (P8), nunca de constante.
 **Validation:**
 - [x] `python -m unittest backend.tests.test_modelo` verde
 - [x] período 01–28/03/2027 dá 28 dias, 4 semanas e 4 domingos
+- [x] escala com `inicio`/`fim` próprios respeita essas datas, não o período padrão
 **Status:** [x] done
 
 ### Task 3
@@ -51,16 +59,20 @@ status: implemented
 
 ### Task 4
 **Objective:** Expor os casos de uso e a API HTTP.
-**Requirements Covered:** FR-001 a FR-006, NFR-003
+**Requirements Covered:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-009, NFR-003, E9, E10, E11
 **Design References:** ADR-001, ADR-003
 **Actions:**
 1. `backend/servico.py` com `listar`, `cadastrar`, `carregar`, `salvar`, `verificar`, `contexto`.
 2. `backend/validacao.py` traduzindo o corpo JSON em `Colaborador` com código 422.
 3. `backend/api/servidor.py` com tabela de rotas, envelope `{data}` / `{error}` e estáticos.
+4. Estáticos resolvidos com `.resolve()` e conferidos contra `frontend/` (FR-009, C5).
+5. Exceção não prevista vira 500 `ERRO_INTERNO`, com traceback só no stderr (NFR-003).
 **Validation:**
 - [x] `curl` responde 200 em `/api/contexto`, `/api/colaboradores`
 - [x] `POST` de ID repetido responde 422 `ID_REPETIDO`
 - [x] `GET /api/escala` sem arquivo responde 404 `ESCALA_NAO_ENCONTRADA`
+- [x] `GET /../dados/lojas.csv` responde 404, sem servir arquivo de fora de `frontend/`
+- [x] corpo inválido (`{isso`) responde 400 `JSON_INVALIDO`
 **Status:** [x] done
 
 ### Task 5
@@ -85,11 +97,12 @@ status: implemented
 2. Um teste por regra, com caso que viola e caso que não viola.
 3. Testes de serviço sobre cópia temporária de `dados/`.
 **Validation:**
-- [x] `python -m unittest` roda 70 testes e passa
+- [x] `python -m unittest` roda a suíte inteira e passa (70 testes no commit `37a5d60`)
+- [x] a suíte completa roda em menos de 5 s (medido: 0,09 s)
 **Status:** [x] done
 
 ---
 
 ## Pendências desta spec
 
-Nenhuma de escopo. O que falta é **processo**: `created` → `verified` → `audited`, marcado no roadmap.
+Nenhuma de escopo e nenhuma de código. O que falta é apenas o trâmite de auditoria, marcado no roadmap.
