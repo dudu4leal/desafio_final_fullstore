@@ -7,16 +7,19 @@ status: verified
 
 Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo, com feriado.
 
----
+**Estado:** Tasks 1 e 2 já foram executadas. As demais estão `pending`. As concluídas têm evidência no
+histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
+
+## Tasks
 
 ### Task 1
 **Objective:** Tornar as preferências um dado explícito.
-**Requirements Covered:** PS2, C3
+**Requirements Covered:** PS2, C3, FR-013
 **Design References:** tabela de módulos
 **Actions:**
 1. Criar `dados/preferencias.csv` com `colaborador_id,dia_semana` e as três linhas: `C0033,seg`, `C0037,ter`,
    `C0031,sab`.
-2. Documentar em `dados/LEIAME.md` os valores aceitos de `dia_semana`.
+2. Documentar em `dados/LEIAME.md` os valores aceitos de `dia_semana` e que preferência não é regra.
 **Validation:**
 - [x] o arquivo tem 3 linhas de dados e usa `seg,ter,qua,qui,sex,sab,dom`
 - [x] `dados/LEIAME.md` menciona `preferencias.csv`
@@ -27,12 +30,14 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 
 ### Task 2
 **Objective:** Saber se uma escala atende as preferências.
-**Requirements Covered:** FR-002
-**Design References:** ADR-001
+**Requirements Covered:** FR-002, FR-013, E11
+**Design References:** ADR-001, tabela de interfaces
 **Actions:**
-1. `backend/dominio/preferencias.py`: `Preferencia`, `carregar_preferencias` (em `dados.py`) e
-   `preferencias_atendidas(escala, prefs) -> list[str]`.
-2. Testes: preferência atendida, violada, pessoa ausente da escala.
+1. `backend/dominio/preferencias.py`: `Preferencia(colaborador_id, dia_semana: int)`, `indice_do_dia` e
+   `preferencias_atendidas(escala, preferencias) -> list[str]`.
+2. `backend/dados.py`: `carregar_preferencias(caminho) -> list[Preferencia]`.
+3. `backend/erros.py`: `PREFERENCIA_INVALIDA`.
+4. Testes: preferência atendida, violada, pessoa ausente da escala, dia inválido.
 
 **Validation:**
 - [x] `python -m unittest backend.tests.test_preferencias` verde
@@ -43,18 +48,21 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 ---
 
 ### Task 3
-**Objective:** Calcular disponibilidade, capacidade e o domingo de folga.
-**Requirements Covered:** FR-001, FR-004
+**Objective:** Calcular a capacidade de folga e pré-atribuir o domingo.
+**Requirements Covered:** FR-001, FR-004, E2, E5
 **Design References:** passos 0 e 1 do algoritmo, ADR-006
 **Actions:**
-1. `capacidade_folga(disponibilidade, cobertura, feriados, periodo)` por dia.
-2. `atribuir_domingos_de_folga(...)` em ordem de ID, escolhendo o domingo com menos folgas e vaga disponível.
-3. `Falha` quando não couber todo mundo.
-4. Testes: pessoa com domingo indisponível não recebe atribuição; quadro sintético sem vaga falha.
+1. `backend/dominio/gerador.py`: `Falha(codigo, detalhe)` e
+   `capacidade_folga(disponibilidade, cobertura, feriados, periodo) -> dict[date, int]`, com dia fechado
+   valendo `disponíveis(d)`.
+2. `atribuir_domingos_de_folga(quadro, disponibilidade, cobertura, feriados, periodo) -> dict[str, date] | Falha`,
+   em ordem de ID, escolhendo o domingo com menos folgas atribuídas e vaga livre.
+3. `Falha` quando não couber todo mundo, citando o ID e os domingos tentados.
+4. Testes 5 e os casos de falha da estratégia.
 
 **Validation:**
 - [ ] na L004, 7 pessoas recebem domingo e as outras 4 ficam de fora
-- [ ] `python -m unittest` verde
+- [ ] `python -m unittest backend.tests.test_gerador` verde
 
 **Status:** [ ] pending
 
@@ -62,15 +70,16 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 
 ### Task 4
 **Objective:** A busca que monta a semana.
-**Requirements Covered:** FR-001, FR-003, FR-004, E1, E2, E4, E5, E6
+**Requirements Covered:** FR-001, FR-003, FR-004, E1, E2, E4, E5, E6, E10
 **Design References:** passo 2 do algoritmo, **L3**
 **Actions:**
-1. `backend/dominio/gerador.py`: `gerar_escala(...) -> Proposta | Falha`.
+1. `backend/dominio/gerador.py`: `gerar_escala(quadro, disponibilidade, cobertura, feriados, preferencias,
+   periodo, orcamento=200_000) -> Escala | Falha`.
 2. Enumeração de folgas por pessoa/semana, com as seis podas do design.
 3. Ordem fixa de variáveis e valores; contador de nós e orçamento.
 4. **Antes de tudo:** validar a poda 5 com um caso de mão (L3). `restante < faltando` poda; o contrário trava.
 5. `Falha` com `codigo` e `detalhe` (semana, dia e restrição).
-6. Testes 2 a 8 da estratégia de testes.
+6. Testes 2 a 8 e 12 da estratégia de testes.
 
 **Validation:**
 - [ ] `python -m unittest` verde
@@ -83,11 +92,12 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 
 ### Task 5
 **Objective:** Expor o gerador pela API, com aprovação do verificador.
-**Requirements Covered:** FR-001, FR-004, C1, C4, E1
+**Requirements Covered:** FR-001, FR-004, C1, C4, E1, E10
 **Design References:** ADR-002, fluxo de dados
 **Actions:**
-1. `servico.sugerir_escala`: carrega dados, chama o gerador, `verificar()`, `preferencias_atendidas()`.
-2. `POST /api/escala/sugerir`: 200 com `{ data: <escala> }` ou 409 `SOLVER_SEM_SOLUCAO`.
+1. `servico.sugerir_escala(caminhos, orcamento=200_000) -> Escala`: carrega dados e preferências, chama o
+   gerador, `verificar()` e `preferencias_atendidas()`; falha vira `ErroAplicacao` 409.
+2. `POST /api/escala/sugerir`: 200 com `{ "data": <escala> }` ou 409 `SOLVER_SEM_SOLUCAO`.
 3. Não gravar arquivo nesse caminho.
 4. Testes: 200 com `verificar() == []`; 409 em instância impossível.
 
@@ -102,12 +112,14 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 ### Task 6
 **Objective:** Alterar e desligar colaborador.
 **Requirements Covered:** FR-006, E8, E9
-**Design References:** ADR-004
+**Design References:** ADR-004, tabela de tratamento de erro
 **Actions:**
 1. `dados.atualizar_colaborador(caminho, colaborador)`: reescreve a linha do ID, preservando as demais.
-2. `PUT /api/colaboradores/<id>` com 404 `COLABORADOR_NAO_ENCONTRADO`.
-3. Desligar é a mesma rota com `data_desligamento` preenchida.
-4. Testes: alteração altera só a linha certa; ID inexistente dá 404.
+2. `servico.alterar_colaborador(caminhos, colaborador_id, pedido)`.
+3. `PUT /api/colaboradores/<id>`: 200; ID inexistente 404 `COLABORADOR_NAO_ENCONTRADO`; corpo que tenta trocar
+   o `id` 422 `PEDIDO_INVALIDO`; `data_desligamento` anterior à admissão 422 `DATA_INVALIDA`.
+4. Desligar é a mesma rota com `data_desligamento` preenchida.
+5. Testes 13 e 14 da estratégia.
 
 **Validation:**
 - [ ] `git diff` do CSV depois de alterar mostra uma linha modificada
@@ -125,12 +137,14 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 1. Cadastro em duas etapas: dados e depois dias/carga.
 2. Listagem com alterar, desligar e trocar dia.
 3. Grade de 28 dias × 11 pessoas com EDIT por célula, GERAR e Salvar.
-4. Painel de pontos de atenção, destacando célula, dia e pessoa afetados.
+4. Marcar as células de feriado, sem exigir cobertura nelas; rodapé mostra `—` no dia fechado.
+5. Painel de pontos de atenção, destacando célula, dia e pessoa afetados.
 
 **Validation:**
 - [ ] `GET /` responde 200 e a grade mostra 28 dias e 11 pessoas
 - [ ] GERAR preenche a grade e Verificar mostra `[]`
 - [ ] Salvar grava `saida/escala.json`
+- [ ] a coluna de 26/03 aparece marcada como feriado
 
 **Status:** [ ] pending
 
@@ -143,12 +157,12 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
 **Actions:**
 1. `frontend/painel.html` servido em `/painel`, consumindo só rotas de leitura.
 2. Grade do período com os dias de trabalho de cada pessoa e resumo por pessoa.
-3. Estado vazio quando não há escala salva.
-4. Layout utilizável em tela estreita.
+3. Estado vazio com a mensagem exata "Nenhuma escala publicada ainda.".
+4. `viewport` e layout utilizável a 360 px, sem rolagem horizontal da página.
 
 **Validation:**
 - [ ] `GET /painel` responde 200
-- [ ] sem escala salva, mostra mensagem e não erro
+- [ ] sem escala salva, mostra a mensagem exata e não erro
 - [ ] nenhum `POST` no JavaScript do painel
 
 **Status:** [ ] pending

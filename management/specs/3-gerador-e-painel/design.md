@@ -10,7 +10,7 @@ status: verified
 Três peças, cada uma com um dono só:
 
 1. **Gerador** — função pura no domínio. Recebe quadro, disponibilidade, cobertura, feriados e preferências;
-   devolve uma proposta ou uma falha. Não lê arquivo, não escreve arquivo, não fala HTTP.
+   devolve uma escala ou uma falha. Não lê arquivo, não escreve arquivo, não fala HTTP.
 2. **Caso de uso** — carrega os dados, chama o gerador, chama `verificar()` e só responde 200 se as duas
    checagens passarem.
 3. **Telas** — página do lojista (cadastro em duas etapas, listagem com ações, grade com EDIT e GERAR) e painel
@@ -29,16 +29,44 @@ O ponto central: **o gerador não tem autoridade para dizer que a escala está b
 | ADR-004 | A proposta só vira arquivo quando o gerente salva |
 | ADR-006 | Feriado reduz a capacidade da semana |
 
+## Entidades e tipos
+
+| Tipo | Campos | Regras e operações |
+|---|---|---|
+| `Preferencia` | `colaborador_id: str`, `dia_semana: int` | `dia_semana` segue `date.weekday()`: 0 = segunda … 6 = domingo |
+| `Falha` | `codigo: str`, `detalhe: str` | `codigo` sempre `SOLVER_SEM_SOLUCAO` nesta spec; `detalhe` cita semana/dia/restrição |
+
+O gerador devolve `Escala | Falha` — nunca exceção para caso previsto (E1, E6, E10).
+
+## Interfaces públicas
+
+| Módulo | Função / tipo | Assinatura |
+|---|---|---|
+| `dominio.preferencias` | `Preferencia` | `(colaborador_id: str, dia_semana: int)` |
+| `dominio.preferencias` | `indice_do_dia` | `(codigo: str) -> int`; `ValueError` para código desconhecido |
+| `dominio.preferencias` | `preferencias_atendidas` | `(escala: Escala, preferencias: Sequence[Preferencia]) -> list[str]` |
+| `dominio.gerador` | `Falha` | `(codigo: str, detalhe: str)` |
+| `dominio.gerador` | `capacidade_folga` | `(disponibilidade, cobertura, feriados, periodo) -> dict[date, int]` |
+| `dominio.gerador` | `atribuir_domingos_de_folga` | `(quadro, disponibilidade, cobertura, feriados, periodo) -> dict[str, date] \| Falha` |
+| `dominio.gerador` | `gerar_escala` | `(quadro, disponibilidade, cobertura, feriados, preferencias, periodo, orcamento: int = 200_000) -> Escala \| Falha` |
+| `dados` | `carregar_preferencias` | `(caminho: Path) -> list[Preferencia]` |
+| `dados` | `atualizar_colaborador` | `(caminho: Path, colaborador: Colaborador) -> None` |
+| `servico` | `sugerir_escala` | `(caminhos: Caminhos, orcamento: int = 200_000) -> Escala`; levanta `ErroAplicacao` 409 |
+| `servico` | `alterar_colaborador` | `(caminhos, colaborador_id: str, pedido: object) -> Colaborador` |
+| `servico` | `Caminhos.preferencias` | `raiz / "dados" / "preferencias.csv"` |
+
 ## Component / Module Breakdown
 
 | Módulo | Responsabilidade |
 |---|---|
-| `backend/dominio/preferencias.py` | `Preferencia(id, dia_semana)` e `preferencias_atendidas(escala, prefs)` |
-| `backend/dominio/gerador.py` | `gerar_escala(quadro, disponibilidade, cobertura, feriados, preferencias, orcamento) -> Proposta \| Falha` |
+| `backend/dominio/preferencias.py` | `Preferencia`, `indice_do_dia`, `preferencias_atendidas` |
+| `backend/dominio/gerador.py` | `Falha`, `capacidade_folga`, `atribuir_domingos_de_folga`, `gerar_escala` |
 | `backend/servico.py` | `sugerir_escala` (carrega, gera, aprova), `alterar_colaborador` |
 | `backend/dados.py` | `carregar_preferencias`, `atualizar_colaborador` |
 | `backend/api/servidor.py` | Rotas `POST /api/escala/sugerir`, `PUT /api/colaboradores/<id>`, `GET /painel` |
 | `frontend/index.html` | Cadastro em duas etapas, listagem com ações, grade com EDIT e GERAR |
+| `frontend/app.js` | Estado da grade, chamadas à API, pintura dos pontos de atenção |
+| `frontend/style.css` | Estilo das duas telas |
 | `frontend/painel.html` | Painel somente leitura dos funcionários |
 | `dados/preferencias.csv` | Preferências explícitas |
 
@@ -47,7 +75,8 @@ O ponto central: **o gerador não tem autoridade para dizer que a escala está b
 ### Passo 0 — Disponibilidade e capacidade
 
 `disponivel(p, d)` vem de `Disponibilidade` (spec 1). `aberto(d)` é `d` fora de `Feriados` (spec 2).
-A capacidade de folga de um dia é `disponíveis(d) - mínimo(d)`.
+A capacidade de folga de um dia é `disponíveis(d) - mínimo(d)`; dia fechado tem capacidade igual a
+`disponíveis(d)` (ninguém trabalha, todos folgam).
 
 ### Passo 1 — Domingo de folga, fora da busca
 
@@ -60,7 +89,8 @@ em 21/03, C0038 em 21 e 28/03, C1203 em 07 e 14/03).
 
 A atribuição é determinística: pessoas em ordem de ID, cada uma pegando o domingo com **menos folgas já
 atribuídas** que ainda tenha vaga, desempate pela data. Capacidade por domingo: 3, 2, 2 e 4 — onze vagas para
-sete pessoas.
+sete pessoas. Quando não houver vaga para alguém, devolve `Falha(codigo="SOLVER_SEM_SOLUCAO", detalhe=...)`
+citando o ID e os domingos tentados.
 
 ### Passo 2 — Busca por semana
 
@@ -93,12 +123,26 @@ primeiro). Sem `random`: a mesma entrada percorre o mesmo caminho.
 2. `preferencias_atendidas(proposta) == []`;
 3. o gerente não aparece na proposta.
 
-Falhou qualquer uma, a proposta é descartada e a resposta é `409 SOLVER_SEM_SOLUCAO` com diagnóstico.
+Falhou qualquer uma, a proposta é descartada e a resposta é
+`ErroAplicacao("SOLVER_SEM_SOLUCAO", detalhe, status=409)`, com o `detalhe` citando a regra ou a preferência que
+reprovou (E10).
 
 ### Orçamento
 
 Padrão de 200 000 nós, configurável por parâmetro. Esgotado, falha com a última semana/dia tentado. O
 orçamento é um teto, então o término é provado.
+
+## Tratamento de erro
+
+| Operação | Código | Status | Quando |
+|---|---|---|---|
+| `sugerir_escala` | `SOLVER_SEM_SOLUCAO` | 409 | infactível, orçamento esgotado ou proposta reprovada (E1, E6, E10) |
+| `alterar_colaborador` | `COLABORADOR_NAO_ENCONTRADO` | 404 | ID da rota não está no CSV (E8) |
+| `alterar_colaborador` | `PEDIDO_INVALIDO` | 422 | corpo tenta trocar o `id` da rota |
+| `alterar_colaborador` | `DATA_INVALIDA` | 422 | `data_desligamento` anterior à admissão |
+| `alterar_colaborador` | `CAMPO_OBRIGATORIO` | 422 | campo obrigatório vazio |
+| `carregar_preferencias` | `PREFERENCIA_INVALIDA` | 422 | dia fora de `seg`..`dom` ou `colaborador_id` vazio (E11) |
+| `carregar_preferencias` | `ARQUIVO_AUSENTE` | 404 | `dados/preferencias.csv` não existe |
 
 ## Telas
 
@@ -111,15 +155,16 @@ A grade marca os feriados recebidos de `/api/contexto` e não cobra cobertura m�
 spec 2. O rodapé de cobertura mostra `—` no dia de feriado.
 
 O front consome `GET /api/contexto` (loja, período, cobertura, feriados), `GET /api/colaboradores`,
-`GET /api/escala`, `POST /api/escala`, `POST /api/escala/verificar` e `POST /api/escala/sugerir`. O painel
-consome apenas as três primeiras.
+`GET /api/escala`, `POST /api/escala`, `POST /api/escala/verificar`, `POST /api/escala/sugerir` e
+`PUT /api/colaboradores/<id>`. O painel consome apenas `GET /api/contexto`, `GET /api/colaboradores` e
+`GET /api/escala`.
 
 ## Data Flow
 
 ```
 POST /api/escala/sugerir
   → servico.sugerir_escala
-       ├─ dados.carregar_*  (colaboradores, férias, cobertura, feriados, preferências)
+       ├─ dados.carregar_colaboradores / ferias / cobertura / feriados / preferencias
        ├─ dominio.gerador.gerar_escala        (puro)
        ├─ dominio.regras.verificar            (ADR-002)
        └─ dominio.preferencias.preferencias_atendidas
@@ -128,20 +173,38 @@ POST /api/escala/sugerir
 
 Nada é gravado nesse caminho (C4).
 
+```
+PUT /api/colaboradores/<id>
+  → handler._ler_json                    400 JSON_INVALIDO se o corpo não for JSON
+  → servico.alterar_colaborador
+       ├─ dados.carregar_colaboradores   404 COLABORADOR_NAO_ENCONTRADO
+       ├─ validacao.colaborador_do_pedido 422 nos campos inválidos
+       └─ dados.atualizar_colaborador    reescreve só a linha do ID
+  → 200 { "data": <colaborador> }
+```
+
+```
+GET /painel
+  → handler estático → frontend/painel.html
+  → a página lê GET /api/contexto, /api/colaboradores e /api/escala
+  → sem escala salva (404 na terceira), mostra "Nenhuma escala publicada ainda."
+```
+
 ## File / Module Layout
 
 ```
 dados/preferencias.csv                 # novo
 backend/dominio/preferencias.py        # novo
 backend/dominio/gerador.py             # novo
+backend/erros.py                       # + PREFERENCIA_INVALIDA, COLABORADOR_NAO_ENCONTRADO
 backend/dados.py                       # + carregar_preferencias, atualizar_colaborador
 backend/servico.py                     # + sugerir_escala, alterar_colaborador
 backend/api/servidor.py                # + 3 rotas
 backend/tests/test_preferencias.py     # novo
 backend/tests/test_gerador.py          # novo
-frontend/index.html                    # novo (reaproveitado do stash)
-frontend/app.js                        # novo (reaproveitado do stash)
-frontend/style.css                     # novo (reaproveitado do stash)
+frontend/index.html                    # reaproveitado do stash
+frontend/app.js                        # reaproveitado do stash
+frontend/style.css                     # reaproveitado do stash
 frontend/painel.html                   # novo: somente leitura
 ```
 
@@ -159,6 +222,10 @@ frontend/painel.html                   # novo: somente leitura
 | 8 | Gerente | nunca aparece na proposta |
 | 9 | Aceite na instância real | `verificar() == []` e as três preferências atendidas |
 | 10 | Painel | `GET /painel` responde 200; sem escala salva, estado vazio |
+| 11 | `carregar_preferencias` com dia inválido | `PREFERENCIA_INVALIDA` |
+| 12 | Proposta reprovada em `verificar()` | `Falha`, não escala aceita (E10) |
+| 13 | `PUT` de ID inexistente | 404 `COLABORADOR_NAO_ENCONTRADO` |
+| 14 | `PUT` desligando (data preenchida) | 200 e o CSV passa a ter a data |
 
 ## Riscos
 

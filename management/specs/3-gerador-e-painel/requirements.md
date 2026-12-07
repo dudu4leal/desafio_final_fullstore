@@ -26,23 +26,25 @@ interrompido para dizer em que dia cada um trabalha.
 | PS5 | Quando não conseguir, o gerador **falha com o motivo**. Nunca devolve escala inválida |
 | PS6 | O painel dos funcionários é somente leitura, sem login, servido pela mesma aplicação local |
 | PS7 | Toda a interface nasce nesta spec, inclusive a tela do lojista que a spec 1 deixou de fora |
+| PS8 | O gerador só busca **uma** solução válida. Não otimiza, não equilibra fins de semana, não tem função objetivo |
 
 ## Functional Requirements
 
-| ID | O que | Aceite |
-|---|---|---|
-| FR-001 | Gerar proposta: `POST /api/escala/sugerir` | Devolve a escala no formato do `CONTRATO.md` **sem salvar**, e a proposta passa em `verificar()` com `[]` |
-| FR-002 | Preferências como restrição dura | Na proposta, C0033 não trabalha às segundas, C0037 às terças e C0031 aos sábados |
-| FR-003 | Determinismo | Duas chamadas com os mesmos dados produzem a mesma escala, campo a campo |
-| FR-004 | Esforço limitado e falha explícita | Orçamento de nós; ao esgotar, 409 `SOLVER_SEM_SOLUCAO` com diagnóstico de onde travou |
-| FR-005 | Cadastro em duas etapas | Passo 1: dados do colaborador. Passo 2: dias e carga semanal. Só então grava |
-| FR-006 | Listagem com ações | Alterar, desligar e trocar dia de cada colaborador, com confirmação antes de gravar |
-| FR-007 | Grade com **EDIT** e **GERAR** | Clique na célula marca ou desmarca; GERAR preenche a grade com a proposta |
-| FR-008 | Salvar em `saida/escala.json` | O arquivo salvo é lido de volta sem perda e no formato do contrato |
-| FR-009 | Painel dos funcionários | Página somente leitura com a escala do período inteiro, servida em `/painel` |
-| FR-010 | Painel com estado vazio | Sem escala salva, mostra mensagem clara, não erro de servidor |
-| FR-011 | Painel legível no celular | Layout utilizável em tela estreita |
-| FR-012 | Entrega verificável | `verificar.cmd saida\escala.json` imprime `[]` |
+| ID | O que | Aceite | Valor |
+|---|---|---|---|
+| FR-001 | Gerar proposta: `POST /api/escala/sugerir` | 200 com a escala no formato do `CONTRATO.md`, **sem salvar** `saida/escala.json`. A proposta passa em `verificar()` com `[]` e em `preferencias_atendidas()` com lista vazia | V4 |
+| FR-002 | Preferências como restrição dura | Na proposta, C0033 não trabalha às segundas, C0037 às terças e C0031 aos sábados | V4 |
+| FR-003 | Determinismo | Duas chamadas com os mesmos dados devolvem JSON idêntico, campo a campo, na mesma ordem | V4 |
+| FR-004 | Falha explícita com diagnóstico | Quando não encontra solução, orçamento esgotado ou proposta reprovada, responde 409 `SOLVER_SEM_SOLUCAO` com `detail` citando a semana, o dia e a restrição que travou | V4 |
+| FR-005 | Cadastro em duas etapas | Passo 1 pede ID, nome, cargo, admissão, desligamento e carga; passo 2 mostra os dias da semana. Só o passo 2 grava, via `POST /api/colaboradores` | V4 |
+| FR-006 | Listagem com ações | `PUT /api/colaboradores/<id>` com corpo válido devolve 200 e altera **uma** linha do CSV; ID inexistente devolve 404 `COLABORADOR_NAO_ENCONTRADO`; `data_desligamento` anterior à admissão devolve 422 `DATA_INVALIDA`. Desligar é a mesma rota com a data preenchida | V4 |
+| FR-007 | Grade com **EDIT** e **GERAR** | Clique na célula marca ou desmarca; GERAR preenche a grade com a proposta; o rodapé mostra `escalados/mínimo` e mostra `—` no dia de feriado | V4 |
+| FR-008 | Salvar em `saida/escala.json` | O arquivo salvo é lido de volta sem perda e no formato do contrato | V4 |
+| FR-009 | Painel dos funcionários | `GET /painel` devolve 200 com a escala do período inteiro, sem nenhuma ação de escrita disponível na página | V5 |
+| FR-010 | Painel com estado vazio | Sem `saida/escala.json`, `GET /painel` devolve 200 e a página mostra a mensagem "Nenhuma escala publicada ainda." | V5 |
+| FR-011 | Painel legível no celular | A página tem `viewport` e a 360 px de largura não há rolagem horizontal da página; a grade pode rolar dentro do próprio container | V5 |
+| FR-012 | Entrega verificável | `verificar.cmd saida\escala.json` imprime `[]` | V6 |
+| FR-013 | Ler `dados/preferencias.csv` | Devolve `list[Preferencia]` na ordem do arquivo. Dia fora de `seg`..`dom` ou `colaborador_id` vazio devolve 422 `PREFERENCIA_INVALIDA` | V4 |
 
 ### Endpoints novos
 
@@ -56,7 +58,7 @@ interrompido para dizer em que dia cada um trabalha.
 
 - **NFR-001** Só biblioteca padrão do Python (ADR-003).
 - **NFR-002** Gerador puro: recebe dados, devolve proposta ou falha; sem I/O e sem relógio.
-- **NFR-003** Termina em até 10 s na instância L004, ou falha com motivo.
+- **NFR-003** `POST /api/escala/sugerir` na instância L004 termina em até 10 s, ou falha com motivo.
 - **NFR-004** Sem segredo e sem rede externa. Servidor em `127.0.0.1`.
 - **NFR-005** Erros no contrato `{ "error": { "code", "detail" } }`.
 - **NFR-006** Nenhuma regra de negócio no front.
@@ -78,19 +80,30 @@ interrompido para dizer em que dia cada um trabalha.
 | E4 | Semana em que a pessoa não está disponível nos 7 dias | Regra 1 isenta; alvo do gerador é `min(carga, dias disponíveis)` |
 | E5 | Semana com feriado | Feriado fora da capacidade; alvo é `min(carga, dias abertos)` |
 | E6 | Orçamento esgotado | Mesma falha de E1, com a última semana/dia tentado |
-| E7 | Painel sem escala salva | Estado vazio, sem stack trace |
+| E7 | Painel sem escala salva | 200 com estado vazio, sem stack trace |
 | E8 | Alterar colaborador para ID inexistente | 404 `COLABORADOR_NAO_ENCONTRADO` |
 | E9 | Desligar colaborador que já tem escala | Permitido; a verificação passa a acusar `indisponivel` depois da data |
+| E10 | Proposta gerada que reprova em `verificar()` ou nas preferências | 409 `SOLVER_SEM_SOLUCAO`, com a regra ou a preferência que reprovou no `detail`. Nunca 200 |
+| E11 | `preferencias.csv` com dia desconhecido | 422 `PREFERENCIA_INVALIDA` |
 
 ## Dependencies
 
-- **Spec 1** (`implemented`): domínio, regras, dados, API.
-- **Spec 2** (quando `audited`): feriados, porque o gerador precisa deles.
+- **Spec 1** (`audited`): domínio, regras, dados e API.
+- **Spec 2** (`audited`): feriados, usados pelo gerador e pela grade.
+- **Fatia vertical:** esta spec fecha o caminho completo — tela → API → dados → resposta → tela — porque é ela
+  que cria o `frontend/`.
+
+## Rastreabilidade
+
+| Valor | Requisitos que o entregam |
+|---|---|
+| V4 — o gerente não monta a escala à mão | FR-001 a FR-008, FR-013 |
+| V5 — o funcionário consulta a própria escala | FR-009, FR-010, FR-011 |
+| V6 — a entrega é verificável | FR-012 |
 
 ## Out of Scope
 
-- Otimizar a escala. O gerador busca **uma** solução válida, não a melhor: sem equilíbrio de fins de semana
-  entre pessoas e sem função objetivo.
+- Otimizar a escala. Sem equilíbrio de fins de semana entre pessoas e sem função objetivo (PS8).
 - LLM em runtime, com ou sem chave de API.
 - Login, notificação, múltiplas lojas.
 - Editar a escala pelo painel do funcionário.
