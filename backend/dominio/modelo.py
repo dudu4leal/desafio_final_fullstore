@@ -169,6 +169,10 @@ class Disponibilidade:
     def colaborador(self, colaborador_id: str) -> Colaborador:
         return self._por_id[colaborador_id]
 
+    def disponiveis_no_dia(self, dia: date) -> int:
+        """Quantas pessoas do quadro podem trabalhar no dia."""
+        return sum(1 for colaborador_id in self._por_id if self.disponivel(colaborador_id, dia))
+
     def disponivel(self, colaborador_id: str, dia: date) -> bool:
         colaborador = self._por_id.get(colaborador_id)
         if colaborador is None:

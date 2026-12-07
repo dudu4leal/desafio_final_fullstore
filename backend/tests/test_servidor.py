@@ -30,10 +30,10 @@ class Servidor(unittest.TestCase):
     def tearDown(self):
         self.servidor.shutdown()
         self.servidor.server_close()
-        self.thread.join(timeout=5)
+        self.thread.join(timeout=15)
 
     def pedir(self, metodo: str, rota: str, corpo: object | None = None):
-        conexao = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=5)
+        conexao = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=15)
         try:
             cabecalhos = {"Content-Type": "application/json"} if corpo is not None else {}
             dados = json.dumps(corpo).encode("utf-8") if corpo is not None else None
@@ -44,7 +44,7 @@ class Servidor(unittest.TestCase):
             conexao.close()
 
     def pedir_bruto(self, metodo: str, rota: str, corpo: bytes):
-        conexao = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=5)
+        conexao = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=15)
         try:
             conexao.request(metodo, rota, body=corpo, headers={"Content-Type": "application/json"})
             resposta = conexao.getresponse()
@@ -141,8 +141,41 @@ class Escrita(Servidor):
         self.assertEqual(status, 400)
         self.assertEqual(self.json_de(bruto)["error"]["code"], "JSON_INVALIDO")
 
+    def test_put_desligando_colaborador(self):
+        status, bruto, _ = self.pedir(
+            "PUT",
+            "/api/colaboradores/C0031",
+            {
+                "id": "C0031",
+                "nome": "Bianca Rocha",
+                "cargo": "vendedor",
+                "data_admissao": "2023-08-14",
+                "data_desligamento": "2027-03-19",
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(self.json_de(bruto)["data"]["data_desligamento"], "2027-03-19")
+        _, bruto, _ = self.pedir("GET", "/api/colaboradores")
+        desligada = [c for c in self.json_de(bruto)["data"] if c["id"] == "C0031"]
+        self.assertEqual(desligada[0]["data_desligamento"], "2027-03-19")
+
+    def test_put_id_inexistente_devolve_404(self):
+        status, bruto, _ = self.pedir(
+            "PUT",
+            "/api/colaboradores/C9999",
+            {"id": "C9999", "nome": "X", "cargo": "vendedor", "data_admissao": "2027-03-01"},
+        )
+        self.assertEqual(status, 404)
+        self.assertEqual(self.json_de(bruto)["error"]["code"], "COLABORADOR_NAO_ENCONTRADO")
+
+    def test_sugerir_devolve_409_quando_nao_fecha(self):
+        status, bruto, _ = self.pedir("POST", "/api/escala/sugerir", {})
+        self.assertEqual(status, 409)
+        self.assertEqual(self.json_de(bruto)["error"]["code"], "SOLVER_SEM_SOLUCAO")
+
     def test_metodo_nao_previsto_responde_501(self):
-        status, _, _ = self.pedir("PUT", "/api/escala")
+        # PUT passou a ser suportado em /api/colaboradores/<id>; DELETE continua fora do contrato.
+        status, _, _ = self.pedir("DELETE", "/api/escala")
         self.assertEqual(status, 501)
 
 

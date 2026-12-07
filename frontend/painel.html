@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala da loja · Aurora Shopping Centro</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topo">
+  <h1>Escala da loja</h1>
+  <p id="subtitulo" class="subtitulo">Carregando…</p>
+</header>
+
+<main>
+  <section class="cartao">
+    <div class="cabecalho-secao">
+      <h2>Quem trabalha em cada dia</h2>
+      <span id="aviso-feriado" class="etiqueta">—</span>
+    </div>
+    <div class="rolagem">
+      <table id="tabela-painel" class="grade"></table>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cabecalho-secao">
+      <h2>Resumo por pessoa</h2>
+    </div>
+    <div class="rolagem">
+      <table id="tabela-resumo" class="tabela">
+        <thead><tr><th>Pessoa</th><th>Dias no período</th><th>Domingos de folga</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="/painel.js"></script>
+</body>
+</html>

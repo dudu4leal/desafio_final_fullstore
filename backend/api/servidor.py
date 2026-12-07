@@ -18,11 +18,13 @@ from ..dominio.modelo import Colaborador
 from ..erros import CodigoErro, ErroAplicacao
 from ..servico import (
     Caminhos,
+    alterar_colaborador,
     cadastrar_colaborador,
     carregar_escala_da_loja,
     contexto,
     listar_colaboradores,
     salvar_escala_da_loja,
+    sugerir_escala,
     verificar_escala,
 )
 
@@ -67,6 +69,9 @@ def criar_handler(caminhos: Caminhos) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:
             self._tratar("POST")
+
+        def do_PUT(self) -> None:
+            self._tratar("PUT")
 
         def _tratar(self, metodo: str) -> None:
             rota = urlparse(self.path).path
@@ -115,10 +120,15 @@ def criar_handler(caminhos: Caminhos) -> type[BaseHTTPRequestHandler]:
                 ("POST", "/api/colaboradores"): self._post_colaborador,
                 ("POST", "/api/escala"): self._post_escala,
                 ("POST", "/api/escala/verificar"): self._post_verificar,
+                ("POST", "/api/escala/sugerir"): self._post_sugerir,
             }
             acao = rotas.get((metodo, rota))
             if acao is not None:
                 return acao()
+            if metodo == "PUT" and rota.startswith("/api/colaboradores/"):
+                return self._put_colaborador(rota.rsplit("/", 1)[-1])
+            if metodo == "GET" and rota == "/painel":
+                return self._estatico("/painel.html")
             if metodo == "GET" and not rota.startswith("/api/"):
                 return self._estatico(rota)
             raise ErroAplicacao(
@@ -146,6 +156,14 @@ def criar_handler(caminhos: Caminhos) -> type[BaseHTTPRequestHandler]:
             escala = arquivos.escala_de_dict(self._ler_json(), "corpo do pedido")
             salvar_escala_da_loja(caminhos, escala)
             return (200, *_json({"data": arquivos.escala_para_dict(escala)}))
+
+        def _post_sugerir(self) -> tuple[int, bytes, str]:
+            escala = sugerir_escala(caminhos)
+            return (200, *_json({"data": arquivos.escala_para_dict(escala)}))
+
+        def _put_colaborador(self, colaborador_id: str) -> tuple[int, bytes, str]:
+            alterado = alterar_colaborador(caminhos, colaborador_id, self._ler_json())
+            return (200, *_json({"data": colaborador_para_dict(alterado)}))
 
         def _post_verificar(self) -> tuple[int, bytes, str]:
             escala = arquivos.escala_de_dict(self._ler_json(), "corpo do pedido")

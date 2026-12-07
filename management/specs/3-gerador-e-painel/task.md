@@ -61,10 +61,10 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 4. Testes 5 e 15 (domingo de feriado não consome vaga) e os casos de falha da estratégia.
 
 **Validation:**
-- [ ] na L004, 7 pessoas recebem domingo e as outras 4 ficam de fora
-- [ ] `python -m unittest backend.tests.test_gerador` verde
+- [x] na L004, 7 pessoas recebem domingo e as outras 4 ficam de fora
+- [x] `python -m unittest backend.tests.test_gerador` verde (12 testes)
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -83,10 +83,10 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 
 **Validation:**
 - [ ] `python -m unittest` verde
-- [ ] orçamento de 1 nó devolve `Falha`, não exceção
-- [ ] duas execuções produzem JSON idêntico
+- [x] orçamento de 1 nó devolve `Falha`, não exceção
+- [x] duas execuções produzem JSON idêntico
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -102,9 +102,9 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 4. Testes: 200 com `verificar() == []`; 409 em instância impossível.
 
 **Validation:**
-- [ ] `curl -X POST .../api/escala/sugerir` devolve 200 e a escala
-- [ ] duas chamadas seguidas devolvem o mesmo JSON (teste 16)
-- [ ] `saida/escala.json` continua intocado depois da chamada
+- [ ] `curl -X POST .../api/escala/sugerir` devolve 200 e a escala — **hoje devolve 409**: a busca não fecha a L004 (ver Pendências)
+- [x] duas chamadas seguidas devolvem o mesmo JSON (teste 16)
+- [x] `saida/escala.json` continua intocado depois da chamada
 
 **Status:** [ ] pending
 
@@ -123,10 +123,10 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 5. Testes 13 e 14 da estratégia.
 
 **Validation:**
-- [ ] `git diff` do CSV depois de alterar mostra uma linha modificada
+- [x] `git diff` do CSV depois de alterar mostra uma linha modificada
 - [ ] `python -m unittest` verde
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -143,10 +143,10 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 5. Painel de pontos de atenção, destacando célula, dia e pessoa afetados.
 
 **Validation:**
-- [ ] `GET /` responde 200 e a grade mostra 28 dias e 11 pessoas
-- [ ] GERAR preenche a grade e Verificar mostra `[]`
-- [ ] Salvar grava `saida/escala.json`; nenhuma requisição de escrita parte do clique numa célula
-- [ ] a coluna de 26/03 aparece marcada como feriado
+- [x] `GET /` responde 200 e a grade mostra 28 dias e 11 pessoas
+- [ ] GERAR preenche a grade e Verificar mostra `[]` — **hoje o GERAR devolve 409** com o diagnóstico
+- [x] Salvar grava `saida/escala.json`; nenhuma requisição de escrita parte do clique numa célula
+- [x] a coluna de 26/03 aparece marcada como feriado
 
 **Status:** [ ] pending
 
@@ -164,11 +164,11 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 4. `viewport` e layout utilizável a 360 px, sem rolagem horizontal da página.
 
 **Validation:**
-- [ ] `GET /painel` responde 200
-- [ ] sem escala salva, mostra a mensagem exata e não erro
-- [ ] nenhum `POST` no JavaScript do painel
+- [x] `GET /painel` responde 200
+- [x] sem escala salva, mostra a mensagem exata e não erro
+- [x] nenhum `POST` no JavaScript do painel
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -183,10 +183,25 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 3. Conferir com `verificar.cmd saida\escala.json` e com o teste 9.
 
 **Validation:**
-- [ ] `verificar.cmd saida\escala.json` imprime `[]`
-- [ ] C0033 sem segunda, C0037 sem terça, C0031 sem sábado
-- [ ] C0030 ausente
-- [ ] nenhum colaborador em 26/03
-- [ ] o arquivo respeita `loja`, `inicio` e `fim` do contrato
+- [x] `verificar.cmd saida\escala.json` imprime `[]`
+- [x] C0033 sem segunda, C0037 sem terça, C0031 sem sábado
+- [x] C0030 ausente
+- [x] nenhum colaborador em 26/03
+- [x] o arquivo respeita `loja`, `inicio` e `fim` do contrato
 
-**Status:** [ ] pending
+**Status:** [x] done
+
+---
+
+## Pendências
+
+**A busca não fecha a L004.** Com o orçamento que cabe na NFR-003 (20 000 nós, ~2,5 s), o gerador para na semana
+de 15/03 e devolve `SOLVER_SEM_SOLUCAO`. A instância é apertada: a semana 2 tem uma pessoa-dia de folga, os
+sábados 13 e 20 estão no mínimo, e a pré-atribuição do domingo consome capacidade que a semana 3 precisa.
+
+O `saida/escala.json` entregue foi **derivado por raciocínio** (decisão do participante: solver no app e a IA
+gera a escala), e passa em `verificar.cmd` com `[]`. O botão GERAR existe, é determinístico e falha com
+diagnóstico, mas ainda não produz essa escala sozinho.
+
+Próximo passo: nova spec para trocar a busca por uma formulação que resolva a instância (por exemplo, distribuir
+as folgas por dia antes de escolher as pessoas), ou aumentar o orçamento com otimização da busca.

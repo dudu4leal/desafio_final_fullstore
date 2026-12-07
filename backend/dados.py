@@ -166,6 +166,44 @@ def carregar_preferencias(caminho: Path) -> list[Preferencia]:
     return preferencias
 
 
+def atualizar_colaborador(caminho: Path, colaborador: Colaborador) -> None:
+    """Reescreve a linha do ID, preservando as demais e a anotação do gerente."""
+    with caminho.open(encoding="utf-8", newline="") as arquivo:
+        leitor = csv.reader(arquivo)
+        linhas = list(leitor)
+    if not linhas:
+        raise ErroAplicacao(CodigoErro.CABECALHO_INVALIDO, "colaboradores.csv está vazio")
+    cabecalho, corpo = linhas[0], linhas[1:]
+    coluna_id = cabecalho.index("colaborador_id")
+    substituiu = False
+    for indice, linha in enumerate(corpo):
+        if linha[coluna_id] != colaborador.id:
+            continue
+        anotacao = linha[cabecalho.index("anotacao_do_gerente")]
+        corpo[indice] = [
+            colaborador.id,
+            colaborador.nome,
+            colaborador.loja_id,
+            colaborador.cargo,
+            colaborador.admissao.isoformat(),
+            colaborador.desligamento.isoformat() if colaborador.desligamento else "",
+            anotacao,
+            str(colaborador.dias_trabalho_semana),
+        ]
+        substituiu = True
+        break
+    if not substituiu:
+        raise ErroAplicacao(
+            CodigoErro.COLABORADOR_NAO_ENCONTRADO,
+            f"não existe colaborador com o ID {colaborador.id}",
+            status=404,
+        )
+    with caminho.open("w", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.writer(arquivo, lineterminator="\r\n")
+        escritor.writerow(cabecalho)
+        escritor.writerows(corpo)
+
+
 def carregar_lojas(caminho: Path) -> dict[str, dict[str, str]]:
     return {
         (linha["loja_id"] or "").strip(): linha
