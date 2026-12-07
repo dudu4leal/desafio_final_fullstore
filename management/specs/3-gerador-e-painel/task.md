@@ -18,7 +18,7 @@ Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo,
    `C0031,sab`.
 2. Documentar em `dados/LEIAME.md` os valores aceitos de `dia_semana`.
 **Validation:**
-- [ ] o arquivo tem 3 linhas de dados e usa `seg,ter,qua,qui,sex,sab,dom`
+- [x] o arquivo tem 3 linhas de dados e usa `seg,ter,qua,qui,sex,sab,dom`
 - [x] `dados/LEIAME.md` menciona `preferencias.csv`
 
 **Status:** [x] done
