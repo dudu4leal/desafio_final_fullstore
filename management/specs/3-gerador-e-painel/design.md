@@ -34,7 +34,7 @@ O ponto central: **o gerador não tem autoridade para dizer que a escala está b
 | Tipo | Campos | Regras e operações |
 |---|---|---|
 | `Preferencia` | `colaborador_id: str`, `dia_semana: int` | `dia_semana` segue `date.weekday()`: 0 = segunda … 6 = domingo |
-| `Falha` | `codigo: str`, `detalhe: str` | `codigo` sempre `SOLVER_SEM_SOLUCAO` nesta spec; `detalhe` cita semana/dia/restrição |
+| `Falha` | `codigo: str`, `detalhe: str` | `codigo` sempre `SOLVER_SEM_SOLUCAO` nesta spec. `detalhe` segue o formato `"semana de dd/mm: <motivo>"`, por exemplo `"semana de 08/03: capacidade de folga do dia 13/03 esgotada"` |
 
 O gerador devolve `Escala | Falha` — nunca exceção para caso previsto (E1, E6, E10).
 
@@ -68,6 +68,7 @@ O gerador devolve `Escala | Falha` — nunca exceção para caso previsto (E1, E
 | `frontend/app.js` | Estado da grade, chamadas à API, pintura dos pontos de atenção |
 | `frontend/style.css` | Estilo das duas telas |
 | `frontend/painel.html` | Painel somente leitura dos funcionários |
+| `frontend/painel.js` | Lê as três rotas de leitura e desenha a escala; nenhuma escrita |
 | `dados/preferencias.csv` | Preferências explícitas |
 
 ## Algoritmo do gerador
@@ -75,8 +76,9 @@ O gerador devolve `Escala | Falha` — nunca exceção para caso previsto (E1, E
 ### Passo 0 — Disponibilidade e capacidade
 
 `disponivel(p, d)` vem de `Disponibilidade` (spec 1). `aberto(d)` é `d` fora de `Feriados` (spec 2).
-A capacidade de folga de um dia é `disponíveis(d) - mínimo(d)`; dia fechado tem capacidade igual a
-`disponíveis(d)` (ninguém trabalha, todos folgam).
+A capacidade de folga de um dia **aberto** é `disponíveis(d) - mínimo(d)`. **Feriado fica fora da busca e da
+contagem de folgas**: o dia simplesmente não tem ninguém escalado, e não consome folga nem capacidade de
+ninguém (PS9).
 
 ### Passo 1 — Domingo de folga, fora da busca
 
@@ -89,7 +91,8 @@ em 21/03, C0038 em 21 e 28/03, C1203 em 07 e 14/03).
 
 A atribuição é determinística: pessoas em ordem de ID, cada uma pegando o domingo com **menos folgas já
 atribuídas** que ainda tenha vaga, desempate pela data. Capacidade por domingo: 3, 2, 2 e 4 — onze vagas para
-sete pessoas. Quando não houver vaga para alguém, devolve `Falha(codigo="SOLVER_SEM_SOLUCAO", detalhe=...)`
+sete pessoas. Domingo que é feriado não entra na conta: ninguém trabalha nele, então a regra 3 já está
+satisfeita para todos e ninguém consome vaga (E12). Quando não houver vaga para alguém, devolve `Falha(codigo="SOLVER_SEM_SOLUCAO", detalhe=...)`
 citando o ID e os domingos tentados.
 
 ### Passo 2 — Busca por semana
@@ -154,6 +157,11 @@ orçamento é um teto, então o término é provado.
 A grade marca os feriados recebidos de `/api/contexto` e não cobra cobertura mínima neles, coerente com a
 spec 2. O rodapé de cobertura mostra `—` no dia de feriado.
 
+EDIT altera apenas o estado da grade na tela: nenhuma requisição de escrita parte do clique. GERAR preenche a
+grade com a proposta e também não grava (C4). O único botão que chama `POST /api/escala` é Salvar.
+
+O servidor mapeia `/painel` para `frontend/painel.html`; a página carrega `frontend/painel.js`.
+
 O front consome `GET /api/contexto` (loja, período, cobertura, feriados), `GET /api/colaboradores`,
 `GET /api/escala`, `POST /api/escala`, `POST /api/escala/verificar`, `POST /api/escala/sugerir` e
 `PUT /api/colaboradores/<id>`. O painel consome apenas `GET /api/contexto`, `GET /api/colaboradores` e
@@ -185,7 +193,7 @@ PUT /api/colaboradores/<id>
 
 ```
 GET /painel
-  → handler estático → frontend/painel.html
+  → handler: rota fixa → frontend/painel.html (arquivo servido como os demais estáticos)
   → a página lê GET /api/contexto, /api/colaboradores e /api/escala
   → sem escala salva (404 na terceira), mostra "Nenhuma escala publicada ainda."
 ```
@@ -206,6 +214,7 @@ frontend/index.html                    # reaproveitado do stash
 frontend/app.js                        # reaproveitado do stash
 frontend/style.css                     # reaproveitado do stash
 frontend/painel.html                   # novo: somente leitura
+frontend/painel.js                     # novo: carrega contexto, colaboradores e escala
 ```
 
 ## Testing Strategy (`python -m unittest`)
@@ -226,6 +235,8 @@ frontend/painel.html                   # novo: somente leitura
 | 12 | Proposta reprovada em `verificar()` | `Falha`, não escala aceita (E10) |
 | 13 | `PUT` de ID inexistente | 404 `COLABORADOR_NAO_ENCONTRADO` |
 | 14 | `PUT` desligando (data preenchida) | 200 e o CSV passa a ter a data |
+| 15 | Domingo que é feriado | ninguém recebe domingo pré-atribuído e a regra 3 não acusa ninguém |
+| 16 | Determinismo por HTTP | duas chamadas a `POST /api/escala/sugerir` devolvem o mesmo JSON |
 
 ## Riscos
 

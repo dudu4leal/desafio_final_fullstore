@@ -27,6 +27,7 @@ interrompido para dizer em que dia cada um trabalha.
 | PS6 | O painel dos funcionários é somente leitura, sem login, servido pela mesma aplicação local |
 | PS7 | Toda a interface nasce nesta spec, inclusive a tela do lojista que a spec 1 deixou de fora |
 | PS8 | O gerador só busca **uma** solução válida. Não otimiza, não equilibra fins de semana, não tem função objetivo |
+| PS9 | Feriado **não é folga de ninguém**: o dia simplesmente não tem ninguém escalado, e não entra na contagem de dias trabalhados nem de folgas |
 
 ## Functional Requirements
 
@@ -36,9 +37,9 @@ interrompido para dizer em que dia cada um trabalha.
 | FR-002 | Preferências como restrição dura | Na proposta, C0033 não trabalha às segundas, C0037 às terças e C0031 aos sábados | V4 |
 | FR-003 | Determinismo | Duas chamadas com os mesmos dados devolvem JSON idêntico, campo a campo, na mesma ordem | V4 |
 | FR-004 | Falha explícita com diagnóstico | Quando não encontra solução, orçamento esgotado ou proposta reprovada, responde 409 `SOLVER_SEM_SOLUCAO` com `detail` citando a semana, o dia e a restrição que travou | V4 |
-| FR-005 | Cadastro em duas etapas | Passo 1 pede ID, nome, cargo, admissão, desligamento e carga; passo 2 mostra os dias da semana. Só o passo 2 grava, via `POST /api/colaboradores` | V4 |
+| FR-005 | Cadastro em duas etapas | Passo 1 pede ID, nome, cargo, admissão, desligamento e carga; passo 2 mostra os dias da semana. O `POST /api/colaboradores` é único e acontece ao concluir o passo 2; abandonar no passo 1 não grava nada | V4 |
 | FR-006 | Listagem com ações | `PUT /api/colaboradores/<id>` com corpo válido devolve 200 e altera **uma** linha do CSV; ID inexistente devolve 404 `COLABORADOR_NAO_ENCONTRADO`; `data_desligamento` anterior à admissão devolve 422 `DATA_INVALIDA`. Desligar é a mesma rota com a data preenchida | V4 |
-| FR-007 | Grade com **EDIT** e **GERAR** | Clique na célula marca ou desmarca; GERAR preenche a grade com a proposta; o rodapé mostra `escalados/mínimo` e mostra `—` no dia de feriado | V4 |
+| FR-007 | Grade com **EDIT** e **GERAR** | EDIT altera **só o estado da grade na tela**, sem requisição de escrita; GERAR preenche a grade com a proposta e também não grava; só Salvar chama `POST /api/escala`. O rodapé mostra `escalados/mínimo` e `—` no dia de feriado | V4 |
 | FR-008 | Salvar em `saida/escala.json` | O arquivo salvo é lido de volta sem perda e no formato do contrato | V4 |
 | FR-009 | Painel dos funcionários | `GET /painel` devolve 200 com a escala do período inteiro, sem nenhuma ação de escrita disponível na página | V5 |
 | FR-010 | Painel com estado vazio | Sem `saida/escala.json`, `GET /painel` devolve 200 e a página mostra a mensagem "Nenhuma escala publicada ainda." | V5 |
@@ -85,6 +86,7 @@ interrompido para dizer em que dia cada um trabalha.
 | E9 | Desligar colaborador que já tem escala | Permitido; a verificação passa a acusar `indisponivel` depois da data |
 | E10 | Proposta gerada que reprova em `verificar()` ou nas preferências | 409 `SOLVER_SEM_SOLUCAO`, com a regra ou a preferência que reprovou no `detail`. Nunca 200 |
 | E11 | `preferencias.csv` com dia desconhecido | 422 `PREFERENCIA_INVALIDA` |
+| E12 | Domingo que é feriado | A regra 3 já está satisfeita para todos; ninguém recebe domingo pré-atribuído nesse dia |
 
 ## Dependencies
 

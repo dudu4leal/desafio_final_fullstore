@@ -58,7 +58,7 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 2. `atribuir_domingos_de_folga(quadro, disponibilidade, cobertura, feriados, periodo) -> dict[str, date] | Falha`,
    em ordem de ID, escolhendo o domingo com menos folgas atribuídas e vaga livre.
 3. `Falha` quando não couber todo mundo, citando o ID e os domingos tentados.
-4. Testes 5 e os casos de falha da estratégia.
+4. Testes 5 e 15 (domingo de feriado não consome vaga) e os casos de falha da estratégia.
 
 **Validation:**
 - [ ] na L004, 7 pessoas recebem domingo e as outras 4 ficam de fora
@@ -103,6 +103,7 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 
 **Validation:**
 - [ ] `curl -X POST .../api/escala/sugerir` devolve 200 e a escala
+- [ ] duas chamadas seguidas devolvem o mesmo JSON (teste 16)
 - [ ] `saida/escala.json` continua intocado depois da chamada
 
 **Status:** [ ] pending
@@ -136,14 +137,15 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 **Actions:**
 1. Cadastro em duas etapas: dados e depois dias/carga.
 2. Listagem com alterar, desligar e trocar dia.
-3. Grade de 28 dias × 11 pessoas com EDIT por célula, GERAR e Salvar.
+3. Grade de 28 dias × 11 pessoas com EDIT por célula, GERAR e Salvar. EDIT altera só a tela; GERAR não grava;
+   só Salvar chama `POST /api/escala`.
 4. Marcar as células de feriado, sem exigir cobertura nelas; rodapé mostra `—` no dia fechado.
 5. Painel de pontos de atenção, destacando célula, dia e pessoa afetados.
 
 **Validation:**
 - [ ] `GET /` responde 200 e a grade mostra 28 dias e 11 pessoas
 - [ ] GERAR preenche a grade e Verificar mostra `[]`
-- [ ] Salvar grava `saida/escala.json`
+- [ ] Salvar grava `saida/escala.json`; nenhuma requisição de escrita parte do clique numa célula
 - [ ] a coluna de 26/03 aparece marcada como feriado
 
 **Status:** [ ] pending
@@ -155,7 +157,8 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 **Requirements Covered:** FR-009, FR-010, FR-011, PS6
 **Design References:** tabela de telas
 **Actions:**
-1. `frontend/painel.html` servido em `/painel`, consumindo só rotas de leitura.
+1. `frontend/painel.html` servido em `/painel` (rota fixa no servidor), com `frontend/painel.js` consumindo só
+   rotas de leitura.
 2. Grade do período com os dias de trabalho de cada pessoa e resumo por pessoa.
 3. Estado vazio com a mensagem exata "Nenhuma escala publicada ainda.".
 4. `viewport` e layout utilizável a 360 px, sem rolagem horizontal da página.
