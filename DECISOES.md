@@ -4,11 +4,11 @@ Este arquivo é seu. Escreva com as suas palavras, em frases curtas, ao longo do
 
 ## O que vou implementar
 
-<!-- Nos primeiros minutos: que nível e que parte do seu desenho do papel você vai fazer, e por quê. -->
+Pelo curto tempo, vou implementar até o nivel dois. Se der tempo, implementarei o nível 3
 
 ## O que mudou em relação ao papel
 
-<!-- Onde o código seguiu o seu desenho, onde mudou e por quê. -->
+Acabei tendo dificuldades com o claude
 
 ## Como testei
 
