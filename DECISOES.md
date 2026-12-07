@@ -8,8 +8,8 @@ Pelo curto tempo, vou implementar até o nivel dois. Se der tempo, implementarei
 
 ## O que mudou em relação ao papel
 
-Acabei tendo dificuldades com o claude
+Acabei tendo dificuldades com o claude e não consegui fazer tudo que estava no papel. Implementei o que deu no tempo. Gostaria de ter feito melhor
 
 ## Como testei
 
-<!-- Como você sabe que funciona. Que casos você testou. -->
+Não consegui realizar os testes
