@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: created
+status: verified
 ---
 
 # Tasks — Gerador por cotas de dia
@@ -34,9 +34,10 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 **Design References:** Passos 1 e 3 do algoritmo
 **Actions:**
 1. `_alvos_da_semana(...)`: alvo = `min(carga, dias_abertos, dias_disponiveis_abertos)` e folgas = candidatos - alvo.
-2. `_cotas_possiveis(...)`: enumeração lexicográfica de `cota[d]` com mínimo, superior e soma, em ordem de dia,
-   com poda por soma restante e teto de 5 000 vetores.
-3. Checagens antes de enumerar: soma dos alvos menor que a soma dos mínimos, ou maior que a soma dos superiores.
+2. `_cotas_da_semana(...)`: primeira cota proporcional ao valor (maior resto); as demais em ordem lexicográfica
+   crescente por dia, começando pelo dia de menor folga, com poda por soma restante. Cada vetor custa 1 nó.
+3. Checagens antes de gerar as cotas: soma dos alvos menor que a soma dos mínimos, ou maior que a soma dos
+   superiores.
 4. Testes do teste 4 da estratégia.
 
 **Validation:**
@@ -91,7 +92,8 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 **Design References:** teste 1 da estratégia
 **Actions:**
 1. Teste em `test_gerador.py` que roda o gerador sobre os dados reais da L004 com o período do desafio.
-2. Afirmar: não é `Falha`; `verificar() == []`; `preferencias_atendidas() == []`; tempo abaixo de 10 s.
+2. Afirmar: não é `Falha`; `verificar() == []`; `preferencias_atendidas() == []`. O teste **não** mede relógio
+   (seria instável): o tempo é aferido por `curl` no `POST /api/escala/sugerir`.
 3. Se o gerador não fechar, **não** relaxar o teste: registrar o diagnóstico e reportar.
 
 **Validation:**

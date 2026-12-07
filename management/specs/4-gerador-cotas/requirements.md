@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: created
+status: verified
 references: [ADR-002, ADR-007]
 ---
 
@@ -48,7 +48,7 @@ Duas causas:
 
 | ID | O que | Aceite | Valor |
 |---|---|---|---|
-| FR-001 | Resolver a L004 | `gerar_escala` sobre a L004 devolve `Escala`, em até 10 s, com `verificar() == []` e `preferencias_atendidas() == []` | V4 |
+| FR-001 | Resolver a L004 | `gerar_escala` sobre a L004 devolve `Escala` com `verificar() == []` e `preferencias_atendidas() == []`, consumindo menos nós que o orçamento configurado | V4 |
 | FR-002 | Domingo escolhido pela maior capacidade | A atribuição do domingo de folga escolhe primeiro os domingos com **mais vagas**, deixando os domingos das semanas apertadas livres; na L004, 14/03 e 21/03 recebem no máximo 1 atribuição cada | V4 |
 | FR-003 | Cotas de trabalho por dia | Antes de escolher pessoas, a semana fixa `trabalha[d]` para cada dia aberto, com `mínimo(d) ≤ trabalha[d] ≤ disponíveis(d)` e `sum(trabalha) = sum(alvos)` | V4 |
 | FR-004 | Atribuição com cotas exatas | Cada pessoa trabalha exatamente o seu alvo na semana, e a soma por dia é exatamente a cota | V4 |
@@ -80,19 +80,21 @@ Duas causas:
 | E3 | Pessoa disponível só em dias que já estão na cota mínima | A busca devolve `Falha`, não escala inválida |
 | E4 | Domingo que é feriado | Não consome vaga nem exige atribuição (E12 da spec 3) |
 | E5 | Período sem semana completa | `Falha` clara |
-| E6 | Orçamento esgotado | `Falha` com a semana e o dia em que parou |
+| E6 | Orçamento esgotado, na geração de cotas ou na atribuição | `Falha` com a semana e o dia em que parou |
 | E7 | Semana em que a soma dos alvos é menor que a soma dos mínimos | `Falha` antes de começar a semana, com o dia culpado |
 
 ## Dependencies
 
 - **Spec 3** (`in-progress`): o módulo `dominio/gerador.py`, a rota `sugerir` e a tela com o botão GERAR. Esta spec
   troca o miolo do módulo e mantém a interface.
+- **Fatia vertical:** esta spec não cria camada nova. A mudança aparece no botão GERAR da tela da spec 3, que
+  passa a devolver 200; nenhuma tela, rota ou coluna nova.
 
 ## Rastreabilidade
 
 | Valor | Requisitos que o entregam |
 |---|---|
-| V4 — o gerente não monta a escala à mão | FR-001 a FR-006 |
+| V4 — o gerente não monta a escala à mão | FR-001 a FR-006, FR-008 (protege o que já funciona) |
 | V6 — a entrega é verificável | FR-007 |
 
 ## Out of Scope

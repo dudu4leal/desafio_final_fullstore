@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: created
+status: verified
 ---
 
 # Design — Gerador por cotas de dia
@@ -55,7 +55,10 @@ os domingos das duas semanas mais apertadas. Sobrava vaga zero justamente onde a
 | `dominio.gerador` | `atribuir_domingos_de_folga` | `(quadro, disponibilidade, cobertura, feriados, periodo) -> dict[str, date] \| Falha` |
 | `dominio.gerador` | `Falha` | `(codigo: str, detalhe: str)` |
 
-Internas (não exportadas): `_alvos_da_semana`, `_cotas_possiveis`, `_atribuir_com_cotas`, `_tabela_de_sequencia`.
+`capacidade_folga` continua existindo e passa a ser usada só pelo Passo 2, para saber as vagas de cada domingo.
+`atribuir_domingos_de_folga` mantém a assinatura e muda apenas o critério de escolha.
+
+Internas (não exportadas): `_alvos_da_semana`, `_cotas_da_semana`, `_atribuir_com_cotas`, `_tabela_de_sequencia`.
 
 ## Algoritmo
 
@@ -82,21 +85,32 @@ com uma vaga livre cada, que é o que a busca precisa.
 
 ### Passo 3 — Cotas de trabalho por dia
 
-Para cada semana, enumerar `cota[d]` para cada dia aberto:
+Para cada semana e cada dia aberto:
 
 - limite inferior: `mínimo(d)`;
-- limite superior: `disponíveis(d) - folgas_forçadas(d)`, onde folgas forçadas são as preferências e o domingo
-  atribuído daquela semana;
+- limite superior: `superior(d) = disponíveis(d) - folgas_forçadas(d)`, onde folgas forçadas são as preferências e
+  o domingo atribuído daquela semana;
 - a soma das cotas é exatamente a soma dos alvos da semana.
 
-Enumeração em **ordem lexicográfica crescente por dia**, com poda: se a soma já obtida mais o máximo possível dos
-dias restantes for menor que o alvo total, abandona o ramo (e simétrico para o mínimo). Teto de **5 000 vetores**
-por semana; ultrapassar devolve `Falha` com o motivo.
-
-Antes de enumerar, duas checagens que evitam busca inútil:
+Duas checagens antes de gerar qualquer cota:
 
 - `sum(alvo) < sum(mínimo)` → `Falha` citando o dia com maior déficit (E7);
 - `sum(alvo) > sum(superior)` → `Falha` citando o dia mais restrito.
+
+**Primeira cota: proporcional ao valor.** É a candidata mais provável e evita enumerar milhares de vetores antes
+de chegar a um razoável.
+
+1. `restante = sum(alvo) - sum(mínimo)`;
+2. `folga(d) = superior(d) - mínimo(d)`;
+3. `base(d) = mínimo(d) + (restante * folga(d)) // sum(folga)` para todo dia;
+4. `sobra = restante - sum(base(d) - mínimo(d))`;
+5. ordenar os dias por (resto da divisão desc, data asc) e somar 1 aos `sobra` primeiros que ainda caibam em
+   `superior(d)`.
+
+**Se a atribuição do Passo 4 falhar**, gerar as demais cotas em **ordem lexicográfica crescente por dia**,
+começando pelo dia com menor folga, com poda: se a soma parcial mais o máximo dos dias restantes for menor que o
+alvo total, abandona o ramo (e simétrico para o mínimo). Cada vetor gerado consome **1 nó** do orçamento — não há
+teto separado de vetores, então quem limita o trabalho é o orçamento.
 
 ### Passo 4 — Atribuição com cotas exatas
 
@@ -106,7 +120,8 @@ Para cada vetor de cotas, em ordem:
 - a variável de cada pessoa é o conjunto de dias em que trabalha, de tamanho exato `alvo`;
 - restrições: preferência fora, domingo atribuído fora, regra 2 com arraste da semana anterior, e a **cota do
   dia não pode ser ultrapassada**;
-- poda: para cada dia, `confirmados[d] + capazes_restantes[d] >= cota[d]` e `confirmados[d] <= cota[d]`;
+- poda por dia: `confirmados[d] <= cota[d]` e `confirmados[d] + capazes_restantes[d] >= cota[d]`;
+- poda global: `sum(cota) - sum(confirmados) <= sum(alvo das pessoas restantes)`;
 - o primeiro vetor que fecha a semana é adotado.
 
 ### Passo 5 — Aprovação
@@ -125,7 +140,7 @@ Igual à spec 3: `verificar(proposta) == []` e `preferencias_atendidas() == []`.
 
 | Operação | Código | Status | Quando |
 |---|---|---|---|
-| `gerar_escala` | `SOLVER_SEM_SOLUCAO` | — (vira 409 na rota) | infactível, orçamento esgotado, teto de vetores ou proposta reprovada |
+| `gerar_escala` | `SOLVER_SEM_SOLUCAO` | — (vira 409 na rota) | infactível, orçamento esgotado ou proposta reprovada |
 
 ## Data Flow
 
@@ -163,8 +178,8 @@ saida/escala.json                 # regenerado pelo gerador (FR-007)
 
 ## Riscos
 
-- **A enumeração de cotas pode dominar o tempo.** Mitigado pelo teto de 5 000 vetores e pelas duas checagens
-  antes de enumerar; o custo de cada vetor é a DFS de atribuição, que é curta.
+- **A geração de cotas pode dominar o tempo.** Mitigado por tentar primeiro a cota proporcional e por contar cada
+  vetor no orçamento; se o orçamento acabar, a `Falha` diz em que semana parou.
 - **A DFS de atribuição ainda pode explodir.** A cota exata por dia é a poda principal; se falhar, o problema é
   maior que esta spec prevê.
 - **A memoização de arraste pode crescer.** Ela é limitada pelo orçamento de nós.
