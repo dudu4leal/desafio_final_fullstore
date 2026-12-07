@@ -12,7 +12,7 @@ Fluxo (`CONTEXTO-IA.md` §2.1): `proposed` → `planned` → `created` → `veri
 | 1 | [escala-base](specs/1-escala-base/requirements.md) | audited | ADR-001…005, ADR-008 |
 | 2 | [feriado](specs/2-feriado/requirements.md) | audited | 1, ADR-006 |
 | 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | in-progress | 1, 2, ADR-007 |
-| 4 | [gerador-cotas](specs/4-gerador-cotas/requirements.md) | verified | 3, ADR-007 |
+| 4 | [gerador-cotas](specs/4-gerador-cotas/requirements.md) | in-progress | 3, ADR-007 |
 
 ```mermaid
 flowchart LR

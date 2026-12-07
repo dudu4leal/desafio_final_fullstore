@@ -21,10 +21,10 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 3. Ajustar o teste existente que dependia do critério antigo, se houver.
 
 **Validation:**
-- [ ] `python -m unittest backend.tests.test_gerador` verde
-- [ ] na L004, 14/03 e 21/03 recebem no máximo 1 atribuição cada
+- [x] `python -m unittest backend.tests.test_gerador` verde
+- [x] na L004, 14/03 e 21/03 recebem no máximo 1 atribuição cada
 
-**Status:** [ ] pending
+**Status:** [x] pending
 
 ---
 
@@ -41,10 +41,10 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 4. Testes do teste 4 da estratégia.
 
 **Validation:**
-- [ ] `python -m unittest backend.tests.test_gerador` verde
-- [ ] para a semana 2 da L004, `sum(cota) == sum(alvo) == 44`
+- [x] `python -m unittest backend.tests.test_gerador` verde
+- [x] para a semana 2 da L004, `sum(cota) == sum(alvo) == 44`
 
-**Status:** [ ] pending
+**Status:** [x] pending
 
 ---
 
@@ -60,10 +60,10 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 4. Reaproveitar `_tabela_de_sequencia` para a regra 2.
 
 **Validation:**
-- [ ] `python -m unittest backend.tests.test_gerador` verde
-- [ ] uma semana sintética com cotas fixas devolve exatamente as cotas pedidas
+- [x] `python -m unittest backend.tests.test_gerador` verde
+- [x] uma semana sintética com cotas fixas devolve exatamente as cotas pedidas
 
-**Status:** [ ] pending
+**Status:** [x] pending
 
 ---
 
@@ -78,11 +78,11 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 4. Manter a memoização de `(semana, vetor de sequências)`.
 
 **Validation:**
-- [ ] `python -m unittest` completo verde
-- [ ] orçamento de 1 nó devolve `Falha`
-- [ ] duas execuções produzem JSON idêntico
+- [x] `python -m unittest` completo verde
+- [x] orçamento de 1 nó devolve `Falha`
+- [x] duas execuções produzem JSON idêntico
 
-**Status:** [ ] pending
+**Status:** [x] pending
 
 ---
 
@@ -127,3 +127,29 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 
 O gerador resolve a L004 sozinho, em menos de 10 s, e a entrega em `saida/escala.json` vem dele. Se a busca
 ainda não fechar, a spec **não** está cumprida: o resultado é o diagnóstico, não uma escala.
+
+
+---
+
+## Resultado da implementação
+
+**Tasks 1 a 4 cumpridas. Tasks 5 e 6 não.**
+
+O mecanismo novo funciona: a atribuição do domingo pela maior vaga reproduz o previsto (07/03 com 3, 14/03 com 1,
+21/03 com 1, 28/03 com 2), as cotas por dia são geradas e a atribuição com cotas exatas resolve as semanas 1 a 3
+em poucas dezenas de nós.
+
+**A busca ainda não fecha a L004.** Ela passa as semanas 1, 2 e 3 e esgota o orçamento na semana de 22/03, com
+20 000, 50 000, 120 000 e 300 000 nós. O diagnóstico aponta a semana 4, não uma infactibilidade provada.
+
+O que foi descoberto no caminho, e que muda o diagnóstico da spec 3:
+
+1. Quem é isento da regra 1 (férias, admissão, desligamento no meio da semana) **não pode ter alvo exato**: exigir
+   que a C0038 trabalhasse 5 dias na semana 3 tornava a semana impossível. O alvo virou faixa (0 até o teto).
+2. O teto de cada pessoa precisa respeitar o arraste da semana anterior, senão o total da semana é inalcançável.
+3. O primeiro vetor que fecha a semana **não** pode ser adotado sem retrocesso: a semana 2 precisa terminar com a
+   C0037 em arraste baixo para a semana 3 caber. O código agora retrocede entre semanas.
+4. A atribuição do domingo muda o problema: o código tenta variações determinísticas dela.
+
+ continua sendo a escala derivada à mão, válida ( imprime ). A Task 6 não
+foi executada porque o gerador não produz a escala.
