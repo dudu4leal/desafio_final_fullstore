@@ -92,7 +92,8 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 **Design References:** teste 1 da estratégia
 **Actions:**
 1. Teste em `test_gerador.py` que roda o gerador sobre os dados reais da L004 com o período do desafio.
-2. Afirmar: não é `Falha`; `verificar() == []`; `preferencias_atendidas() == []`. O teste **não** mede relógio
+2. Chamar `gerar_escala` **sem passar `orcamento`** (o padrão é o que a borda usa) e afirmar: não é `Falha`;
+   `verificar() == []`; `preferencias_atendidas() == []`. O teste **não** mede relógio
    (seria instável): o tempo é aferido por `curl` no `POST /api/escala/sugerir`.
 3. Se o gerador não fechar, **não** relaxar o teste: registrar o diagnóstico e reportar.
 

@@ -48,8 +48,8 @@ Duas causas:
 
 | ID | O que | Aceite | Valor |
 |---|---|---|---|
-| FR-001 | Resolver a L004 | `gerar_escala` sobre a L004 devolve `Escala` com `verificar() == []` e `preferencias_atendidas() == []`, consumindo menos nós que o orçamento configurado | V4 |
-| FR-002 | Domingo escolhido pela maior capacidade | A atribuição do domingo de folga escolhe primeiro os domingos com **mais vagas**, deixando os domingos das semanas apertadas livres; na L004, 14/03 e 21/03 recebem no máximo 1 atribuição cada | V4 |
+| FR-001 | Resolver a L004 | `gerar_escala` sobre a L004, **com o orçamento padrão**, devolve `Escala` com `verificar() == []` e `preferencias_atendidas() == []` | V4 |
+| FR-002 | Domingo escolhido pela maior capacidade | A atribuição escolhe, para cada pessoa, um domingo em que ela **tenha folga disponível naquela semana**, dando preferência aos de **mais vagas**; na L004, 14/03 e 21/03 recebem no máximo 1 atribuição cada | V4 |
 | FR-003 | Cotas de trabalho por dia | Antes de escolher pessoas, a semana fixa `trabalha[d]` para cada dia aberto, com `mínimo(d) ≤ trabalha[d] ≤ disponíveis(d)` e `sum(trabalha) = sum(alvos)` | V4 |
 | FR-004 | Atribuição com cotas exatas | Cada pessoa trabalha exatamente o seu alvo na semana, e a soma por dia é exatamente a cota | V4 |
 | FR-005 | Determinismo | Duas execuções devolvem o mesmo JSON, campo a campo | V4 |
@@ -62,6 +62,8 @@ Duas causas:
 - **NFR-001** Só biblioteca padrão (ADR-003).
 - **NFR-002** Gerador puro: sem I/O, sem relógio e sem `random`.
 - **NFR-003** `POST /api/escala/sugerir` na L004 responde em até 10 s — 200 com a escala ou 409 com diagnóstico.
+  O orçamento padrão é calibrado para o pior caso caber nesse limite: se o aceite só passar com um orçamento maior,
+  o **padrão** sobe e o limite de 10 s continua valendo. Nunca o contrário.
 - **NFR-004** A suíte completa, incluindo o teste de aceite na L004, roda em menos de 20 s.
 - **NFR-005** Sem segredo e sem rede externa.
 

@@ -75,10 +75,13 @@ Para cada semana inteira do período e cada pessoa do quadro:
 
 - `domingos_abertos` = domingos fora de `Feriados`. Se algum domingo for feriado, ninguém precisa de atribuição
   (E12 da spec 3) e o passo devolve `{}`.
-- Precisa de atribuição quem está disponível em **todos** os domingos abertos.
-- Em ordem de `colaborador_id`, cada pessoa pega o domingo com **maior número de vagas restantes**
-  (`disponíveis(d) - mínimo(d) - usadas(d)`), desempate pela data mais antiga.
-- Sem vaga para alguém → `Falha` citando o ID e os domingos tentados.
+- Precisa de atribuição quem está disponível em **todos** os domingos abertos. Quem não está disponível em algum
+  deles já tem esse domingo como folga e não entra na conta.
+- **Um domingo só é candidato para uma pessoa se, naquela semana, ela tiver pelo menos 1 folga disponível**
+  (`len(candidatos) - alvo >= 1`). Sem isso a atribuição criaria uma semana impossível de cumprir.
+- Em ordem de `colaborador_id`, cada pessoa pega, entre os candidatos, o domingo com **maior número de vagas
+  restantes** (`disponíveis(d) - mínimo(d) - usadas(d)`), desempate pela data mais antiga.
+- Sem candidato para alguém → `Falha` citando o ID e os domingos tentados.
 
 Na L004 o resultado é 07/03 com 3, 14/03 com 1, 21/03 com 1 e 28/03 com 2 — os domingos das semanas 2 e 3 ficam
 com uma vaga livre cada, que é o que a busca precisa.
@@ -107,10 +110,15 @@ de chegar a um razoável.
 5. ordenar os dias por (resto da divisão desc, data asc) e somar 1 aos `sobra` primeiros que ainda caibam em
    `superior(d)`.
 
-**Se a atribuição do Passo 4 falhar**, gerar as demais cotas em **ordem lexicográfica crescente por dia**,
-começando pelo dia com menor folga, com poda: se a soma parcial mais o máximo dos dias restantes for menor que o
-alvo total, abandona o ramo (e simétrico para o mínimo). Cada vetor gerado consome **1 nó** do orçamento — não há
-teto separado de vetores, então quem limita o trabalho é o orçamento.
+**Se a atribuição do Passo 4 falhar**, gerar as demais cotas por enumeração:
+
+- a ordem dos dias na enumeração é `(folga(d) asc, data asc)` — o dia mais apertado é o primeiro dígito;
+- para cada dia, os valores sobem de `mínimo(d)` até `superior(d)`;
+- poda: se a soma parcial mais o máximo dos dias restantes for menor que o alvo total, abandona o ramo; simétrico
+  para o mínimo;
+- a cota proporcional já tentada é **pulada** na enumeração;
+- cada vetor gerado consome **1 nó** do orçamento — não há teto separado de vetores, então quem limita o trabalho
+  é o orçamento.
 
 ### Passo 4 — Atribuição com cotas exatas
 
@@ -132,6 +140,8 @@ Igual à spec 3: `verificar(proposta) == []` e `preferencias_atendidas() == []`.
 ### Orçamento e determinismo
 
 - Contador de nós somando os passos 3 e 4, comparado com `orcamento` (padrão 20 000).
+- O padrão é um ponto de partida: o teste de aceite roda **sem passar orçamento**. Se só passar com um valor
+  maior, o padrão sobe, desde que o pior caso siga abaixo de 10 s (NFR-003).
 - A ordem de pessoas, de cotas e de opções é fixa; a memoização de estados de arraste no início de cada semana
   continua (chave `(semana, vetor de sequências)`).
 - Nenhum `random`, nenhum `set` como fonte de ordem.
