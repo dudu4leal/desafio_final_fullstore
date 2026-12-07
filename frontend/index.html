@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala · Aurora Shopping Centro</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topo">
+  <h1>Escala 5x2</h1>
+  <p id="subtitulo" class="subtitulo">Carregando…</p>
+</header>
+
+<main>
+  <section class="cartao">
+    <div class="cabecalho-secao">
+      <h2>Colaboradores</h2>
+      <button id="botao-form" type="button" class="secundario">Cadastrar</button>
+    </div>
+
+    <form id="form-colaborador" class="formulario oculto">
+      <label>ID <input name="id" required placeholder="C0041"></label>
+      <label>Nome <input name="nome" required></label>
+      <label>Cargo <input name="cargo" required value="vendedor"></label>
+      <label>Admissão <input name="data_admissao" type="date" required></label>
+      <label>Desligamento <input name="data_desligamento" type="date"></label>
+      <label>Dias por semana <input name="dias_trabalho_semana" type="number" min="1" max="6" value="5"></label>
+      <div class="acoes"><button type="submit">Salvar colaborador</button></div>
+    </form>
+
+    <div id="aviso" class="aviso oculto"></div>
+
+    <div class="rolagem">
+      <table id="tabela-colaboradores" class="tabela">
+        <thead>
+          <tr>
+            <th>ID</th><th>Nome</th><th>Cargo</th><th>Admissão</th><th>Desligamento</th><th>Dias/semana</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cabecalho-secao">
+      <h2>Escala do período</h2>
+      <div class="acoes">
+        <button id="botao-verificar" type="button" class="secundario">Verificar</button>
+        <button id="botao-salvar" type="button">Salvar</button>
+      </div>
+    </div>
+    <p class="dica">Clique numa célula para marcar ou desmarcar o trabalho. Quem não está marcado folga.</p>
+    <div class="rolagem">
+      <table id="tabela-escala" class="grade"></table>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cabecalho-secao">
+      <h2>Pontos de atenção</h2>
+      <span id="contador-pontos" class="etiqueta">—</span>
+    </div>
+    <ul id="lista-pontos" class="lista-pontos"></ul>
+  </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
