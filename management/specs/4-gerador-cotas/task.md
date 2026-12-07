@@ -151,5 +151,5 @@ O que foi descoberto no caminho, e que muda o diagnóstico da spec 3:
    C0037 em arraste baixo para a semana 3 caber. O código agora retrocede entre semanas.
 4. A atribuição do domingo muda o problema: o código tenta variações determinísticas dela.
 
- continua sendo a escala derivada à mão, válida ( imprime ). A Task 6 não
+`saida/escala.json` continua sendo a escala derivada à mão, válida (`verificar.cmd` imprime `[]`). A Task 6 não
 foi executada porque o gerador não produz a escala.
