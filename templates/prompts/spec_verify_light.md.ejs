@@ -1,0 +1,51 @@
+Your task is to verify that spec #<%= specNumber %> is structurally complete and ready for implementation.
+
+### Step 1: Read the Spec
+Read these files:
+1. `management/roadmap.md` — find spec #<%= specNumber %> and note its references.
+2. `management/specs/<%= specNumber %>-<name>/requirements.md`
+3. `management/specs/<%= specNumber %>-<name>/design.md`
+4. `management/specs/<%= specNumber %>-<name>/task.md`
+5. `management/vision.md` — read the value blocks referenced by this spec.
+(Discover the spec folder name from the roadmap first.)
+
+<% if (typeof mcpTools !== 'undefined' && mcpTools) { %>
+### MCP Tools for this Spec
+<%= mcpTools %>
+<% } %>
+
+### Step 2: Structural Validation (Pre-Checked)
+<% if (typeof structuralValidation === 'undefined' || structuralValidation.specDir === null) { %>
+⚠️ Spec folder not found for #<%= specNumber %>. Verify the spec exists in the roadmap.
+<% } else if (structuralValidation.pass) { %>
+✅ Structural validation passed. Zero issues found. Proceed to Step 3.
+<% } else { %>
+Structural validation found <%- structuralValidation.violations.length %> issue(s):
+
+<%- formatValidationOutput(structuralValidation) %>
+
+Fix each violation above before continuing. After fixing, re-run `/spec-verify`.
+<% } %>
+
+### Step 3: Verify Basic Coverage
+Check that requirements and design cover the spec:
+- [ ] Does every functional requirement (FR-XXX) in requirements.md have at least one corresponding task in task.md?
+- [ ] Are all required sections present? (`## Functional Requirements`, `## Non-Functional Requirements`, `## Constraints`, `## Edge Cases`)
+- [ ] Is the YAML frontmatter valid and present in all 3 documents?
+
+### Step 4: Fix Gaps Found
+For every gap found in Steps 2-3:
+1. Use `edit` to fix the gap directly in the spec document.
+2. Do NOT leave suggestions — fix immediately.
+
+### Step 5: Update Roadmap
+Update the roadmap entry for spec #<%= specNumber %> to status `verified`.
+
+### Step 6: Report
+Report:
+1. Number of gaps found and fixed.
+2. Confirmation that the spec is now `verified` and ready for implementation.
+
+**IMPORTANT — Final summary line:** After the numbered report, you MUST output exactly one of these lines as the last line of your response:
+- If ANY gaps were fixed: `> **Gaps fixed this pass:** <N> total.`
+- If ZERO gaps were found: `> **No gaps found — 0 changes made.**`

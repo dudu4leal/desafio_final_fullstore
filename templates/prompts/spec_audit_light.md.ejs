@@ -1,0 +1,44 @@
+Your task is to audit the implementation of spec #<%= specNumber %> to ensure everything was implemented correctly and completely.
+
+### Step 1: Read Everything
+Read these files:
+1. `management/roadmap.md` — find spec #<%= specNumber %>.
+2. `management/specs/<%= specNumber %>-<name>/requirements.md`
+3. `management/specs/<%= specNumber %>-<name>/design.md`
+4. `management/specs/<%= specNumber %>-<name>/task.md`
+5. All files modified or created during implementation (discover from git diff or task list).
+(Discover the spec folder name from the roadmap first.)
+
+<% if (typeof mcpTools !== 'undefined' && mcpTools) { %>
+### MCP Tools Available
+<%= mcpTools %>
+<% } %>
+
+### Step 2: Verify Task Completion
+- [ ] Are ALL tasks marked as `[x] done`?
+- [ ] For each task, does the actual code match what the task described?
+- [ ] Are there any tasks still marked `[ ] pending`? If so, flag this.
+
+### Step 3: Verify Requirements Coverage
+Go through EVERY requirement in `requirements.md`:
+- [ ] Does the code fulfill this requirement?
+- [ ] Can you trace the requirement to specific code?
+- [ ] Does `tsc --noEmit` exit with code 0?
+If any requirement is not fulfilled, implement the missing functionality NOW.
+
+### Step 4: Run Tests
+Run `npm test`. If any tests fail, fix the code and re-run until all pass.
+
+### Step 5: Update Roadmap
+Update the roadmap entry for spec #<%= specNumber %> to status `audited`.
+
+### Step 6: Report
+Report:
+1. Number of issues found and fixed.
+2. Files modified during the audit.
+3. Test results.
+4. Confirmation that the spec is now `audited`.
+
+**IMPORTANT — Final summary line:** After the numbered report, you MUST output exactly one of these lines:
+- If ANY issues were fixed: `> **Issues fixed this pass:** <N> total.`
+- If ZERO issues were found: `> **No issues found — 0 changes made.**`
