@@ -139,8 +139,9 @@ O mecanismo novo funciona: a atribuição do domingo pela maior vaga reproduz o 
 21/03 com 1, 28/03 com 2), as cotas por dia são geradas e a atribuição com cotas exatas resolve as semanas 1 a 3
 em poucas dezenas de nós.
 
-**A busca ainda não fecha a L004.** Ela passa as semanas 1, 2 e 3 e esgota o orçamento na semana de 22/03, com
-20 000, 50 000, 120 000 e 300 000 nós. O diagnóstico aponta a semana 4, não uma infactibilidade provada.
+**A busca ainda não fecha a L004.** Antes da memoização, ela passava as semanas 1, 2 e 3 e esgotava o orçamento na
+semana de 22/03, com 20 000, 50 000, 120 000 e 300 000 nós. O diagnóstico apontava a semana 4, não uma
+infactibilidade provada.
 
 O que foi descoberto no caminho, e que muda o diagnóstico da spec 3:
 
@@ -153,3 +154,33 @@ O que foi descoberto no caminho, e que muda o diagnóstico da spec 3:
 
 `saida/escala.json` continua sendo a escala derivada à mão, válida (`verificar.cmd` imprime `[]`). A Task 6 não
 foi executada porque o gerador não produz a escala.
+
+### Memoização de estados de arraste (Rota A)
+
+O item 4 da Task 4 tinha sido perdido na reescrita. Reimplementado: no início de cada semana o único estado que
+influencia o resto da busca é o vetor de sequências (dias seguidos até o domingo anterior), então os estados
+provados impossíveis ficam num `set` — por rotação, porque a atribuição do domingo muda o problema. A saída por
+orçamento esgotado **não** grava a chave: corte por tempo não é prova de infactibilidade.
+
+Medido com o orçamento padrão de 20 000 nós:
+
+| | antes | depois |
+|---|---|---|
+| onde estoura | 22/03 | 08/03 |
+| acertos de memo | 0 | 1 084 |
+| custo da semana 4 | dentro do orçamento, sem memo | 0 nós (1 019 estados, 11 289 acertos a 200 000) |
+
+A memoização corta o retrabalho — cada estado impossível passa a ser provado uma vez só, e a ~1 000 nós por estado
+isso vale cerca de 1 M de nós evitados — mas **não bastou para fechar a L004**: com 20 000 nós a busca morre na
+semana 2, e com 200 000 (4,8 s) morre na semana 3, com 176 estados provados.
+
+Duas medições que corrigem o diagnóstico anterior:
+
+1. A semana de 22/03 **não** é o gargalo. A escala feita à mão entra nela com arraste de até 5 (C1203=5, C0035=4)
+   e passa em `verificar()` com `[]`. Quem trava é a semana anterior, a ~1 000 nós por estado.
+2. Ordenar as combinações para deixar menos dias seguidos no fim da semana piora muito: a semana 3 colapsa num
+   único estado que consome o orçamento inteiro (16,8 s a 200 000). Descartado.
+
+O diagnóstico de orçamento esgotado agora informa a semana e, para cada semana, nós visitados, estados distintos e
+acertos de memo. O próximo passo que a medição aponta é podar pelo arraste que a semana seguinte aceita — o limite
+por pessoa é monotônico e sai de `_maximo_de_dias` —, sem virar a busca de trás para frente.
