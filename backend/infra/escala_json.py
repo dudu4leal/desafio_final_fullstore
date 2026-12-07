@@ -26,12 +26,12 @@ def carregar_escala(caminho: Path) -> Escala:
             f"{caminho.name} não é JSON válido: {erro.msg} (linha {erro.lineno})",
             status=400,
         ) from None
-    return _de_dict(bruto, caminho.name)
+    return escala_de_dict(bruto, caminho.name)
 
 
-def salvar_escala(caminho: Path, escala: Escala) -> None:
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    conteudo = {
+def escala_para_dict(escala: Escala) -> dict:
+    """Formato do CONTRATO.md. Mapper explícito: o domínio não se serializa sozinho."""
+    return {
         "loja": escala.loja,
         "inicio": escala.inicio.isoformat(),
         "fim": escala.fim.isoformat(),
@@ -41,12 +41,17 @@ def salvar_escala(caminho: Path, escala: Escala) -> None:
             if escala.escalados(dia)
         },
     }
+
+
+def salvar_escala(caminho: Path, escala: Escala) -> None:
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    conteudo = escala_para_dict(escala)
     caminho.write_text(
         json.dumps(conteudo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
 
-def _de_dict(bruto: Any, origem: str) -> Escala:
+def escala_de_dict(bruto: Any, origem: str) -> Escala:
     if not isinstance(bruto, dict):
         raise ErroAplicacao(
             "ESCALA_INVALIDA", f"{origem} precisa ser um objeto JSON", status=400
