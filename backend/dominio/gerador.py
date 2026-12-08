@@ -232,6 +232,68 @@ class _Semana:
         return sum(self.alvo_max.values())
 
 
+def _dias_da_pessoa(
+    pessoa: Colaborador,
+    semana: Sequence[date],
+    abertos: Sequence[int],
+    disponibilidade: Disponibilidade,
+    preferidas: Mapping[str, int],
+    domingos: Mapping[str, date],
+) -> tuple[tuple[int, ...], frozenset[int]]:
+    """Dias abertos em que a pessoa pode trabalhar e dias em que ela é obrigada a folgar.
+
+    A obrigação vem da preferência do gerente e do domingo atribuído, quando caem nesta semana.
+    """
+    disponiveis = tuple(
+        i for i in abertos if disponibilidade.disponivel(pessoa.id, semana[i])
+    )
+    obrigatorias = set()
+    preferida = preferidas.get(pessoa.id)
+    if preferida is not None and preferida in disponiveis:
+        obrigatorias.add(preferida)
+    domingo = domingos.get(pessoa.id)
+    if domingo is not None and domingo in semana:
+        indice_domingo = semana.index(domingo)
+        if indice_domingo in disponiveis:
+            obrigatorias.add(indice_domingo)
+    return disponiveis, frozenset(obrigatorias)
+
+
+def _limite_de_arraste(
+    semana: Sequence[date],
+    pessoas: Sequence[Colaborador],
+    disponibilidade: Disponibilidade,
+    feriados: Feriados,
+    preferidas: Mapping[str, int],
+    domingos: Mapping[str, date],
+) -> dict[str, int]:
+    """Maior arraste com que cada pessoa ainda consegue cumprir a carga nesta semana.
+
+    ``_maximo_de_dias`` só piora quando o arraste cresce, então o limite é monotônico: acima
+    dele a semana é impossível, qualquer que seja a distribuição de folgas. A semana anterior
+    usa isso para podar as combinações que já nasceriam mortas, em vez de enumerá-las todas
+    para descobrir só na entrada desta semana que o arraste não servia.
+    """
+    abertos = tuple(i for i, dia in enumerate(semana) if dia not in feriados)
+    limites: dict[str, int] = {}
+    for pessoa in pessoas:
+        disponiveis, obrigatorias = _dias_da_pessoa(
+            pessoa, semana, abertos, disponibilidade, preferidas, domingos
+        )
+        if len(disponiveis) < len(abertos):
+            # Isento da regra 1: o alvo já é um teto, então o arraste não trava a semana.
+            limites[pessoa.id] = MAXIMO_SEGUIDOS
+            continue
+        exigido = min(pessoa.dias_trabalho_semana, len(abertos), len(disponiveis))
+        livres = [i for i in disponiveis if i not in obrigatorias]
+        limite = -1
+        for arraste in range(MAXIMO_SEGUIDOS + 1):
+            if _maximo_de_dias(livres, arraste) >= exigido:
+                limite = arraste
+        limites[pessoa.id] = limite
+    return limites
+
+
 def _preparar_semana(
     semana: Sequence[date],
     pessoas: Sequence[Colaborador],
@@ -251,22 +313,13 @@ def _preparar_semana(
     alvo_max: dict[str, int] = {}
 
     for pessoa in pessoas:
-        disponiveis = tuple(
-            i for i in abertos if disponibilidade.disponivel(pessoa.id, semana[i])
+        disponiveis, obrigatorias = _dias_da_pessoa(
+            pessoa, semana, abertos, disponibilidade, preferidas, domingos
         )
-        obrigatorias = set()
-        preferida = preferidas.get(pessoa.id)
-        if preferida is not None and preferida in disponiveis:
-            obrigatorias.add(preferida)
-        domingo = domingos.get(pessoa.id)
-        if domingo is not None and domingo in semana:
-            indice_domingo = semana.index(domingo)
-            if indice_domingo in disponiveis:
-                obrigatorias.add(indice_domingo)
         for indice in obrigatorias:
             forcadas_por_dia[indice] += 1
         candidatos[pessoa.id] = disponiveis
-        forcadas[pessoa.id] = frozenset(obrigatorias)
+        forcadas[pessoa.id] = obrigatorias
         exigido = min(pessoa.dias_trabalho_semana, len(abertos), len(disponiveis))
         livres = [i for i in disponiveis if i not in obrigatorias]
         teto = min(exigido, _maximo_de_dias(livres, sequencia[pessoa.id]))
@@ -384,8 +437,13 @@ def _atribuir(
     sequencia: Mapping[str, int],
     contagem: _Contagem,
     indice_semana: int,
+    limite: Mapping[str, int] | None,
 ) -> tuple[dict[str, tuple[int, ...]], dict[str, int]] | None:
-    """Distribui as pessoas de modo que cada dia feche exatamente a sua cota."""
+    """Distribui as pessoas de modo que cada dia feche exatamente a sua cota.
+
+    ``limite`` é o maior arraste que a semana seguinte aceita, por pessoa; combinações que
+    terminam acima dele são descartadas aqui, antes de custar uma descida inteira.
+    """
     ordem = sorted(
         semana.candidatos,
         key=lambda identificador: (
@@ -444,6 +502,8 @@ def _atribuir(
             nova = tabela[arraste]
             if nova is None:
                 continue
+            if limite is not None and nova > limite[identificador]:
+                continue
             ok = True
             for indice in combo:
                 if escalados[indice] + 1 > cota[indice]:
@@ -495,10 +555,11 @@ def gerar_escala(
         return Falha(SOLVER_SEM_SOLUCAO, "o período não contém uma semana completa")
 
     preferidas = {preferencia.colaborador_id: preferencia.dia_semana for preferencia in preferencias}
-    contagem = _Contagem(orcamento)
     ultima_falha = None
-    # A atribuição do domingo muda o problema. Tentamos algumas variações determinísticas,
-    # compartilhando o mesmo orçamento, até uma delas fechar o período.
+    mais_fundo = -1
+    # A atribuição do domingo muda o problema. Tentamos as variações determinísticas até uma
+    # delas fechar o período, cada uma com o seu próprio orçamento: a rotação que trava não
+    # pode consumir o tempo das outras, senão a primeira delas cala a busca inteira.
     for rotacao in range(len(pessoas)):
         domingos = atribuir_domingos_de_folga(
             pessoas, disponibilidade, cobertura, feriados, periodo, rotacao
@@ -511,6 +572,7 @@ def gerar_escala(
         # O memo de falhas atravessa as semanas, mas nunca as rotações: outra atribuição
         # de domingo é outro problema.
         falhas: set[tuple[int, tuple[int, ...]]] = set()
+        contagem = _Contagem(orcamento)
         try:
             if resolver_periodo(
                 loja, semanas, pessoas, disponibilidade, cobertura, feriados,
@@ -524,12 +586,15 @@ def gerar_escala(
                     },
                 )
         except _OrcamentoEsgotado:
-            parou = semanas[contagem.estourou_em if contagem.estourou_em is not None else -1]
-            return Falha(
-                SOLVER_SEM_SOLUCAO,
-                f"semana de {parou[0]:%d/%m}: orçamento de {orcamento} nós esgotado "
-                f"({contagem.resumo(semanas)})",
-            )
+            # Guarda a falha que chegou mais longe: é ela que descreve onde o período trava.
+            estourou = contagem.estourou_em if contagem.estourou_em is not None else -1
+            if estourou >= mais_fundo:
+                mais_fundo = estourou
+                ultima_falha = Falha(
+                    SOLVER_SEM_SOLUCAO,
+                    f"semana de {semanas[estourou][0]:%d/%m}: orçamento de {orcamento} nós "
+                    f"esgotado ({contagem.resumo(semanas)})",
+                )
     return ultima_falha or Falha(
         SOLVER_SEM_SOLUCAO,
         f"semana de {semanas[0][0]:%d/%m}: nenhuma combinação fecha o período",
@@ -546,6 +611,17 @@ def resolver_periodo(
     sequências (quantos dias seguidos cada pessoa trabalhou até o domingo anterior). Um
     estado que falhou uma vez falha sempre, então revisitá-lo é retrabalho puro.
     """
+    # O arraste que cada semana aceita não depende da busca, então é calculado uma vez:
+    # ``limites[i]`` é o teto para as combinações que terminam a semana ``i``, imposto pela
+    # semana seguinte. A última não tem sucessora.
+    limites = [
+        _limite_de_arraste(
+            semanas[indice + 1], pessoas, disponibilidade, feriados, preferidas, domingos
+        )
+        if indice + 1 < len(semanas)
+        else None
+        for indice in range(len(semanas))
+    ]
 
     def resolver(indice_semana: int) -> bool:
         if indice_semana == len(semanas):
@@ -574,7 +650,8 @@ def resolver_periodo(
             for cota in candidatas:
                 contagem.gastar(indice_semana)
                 atribuida = _atribuir(
-                    preparada, cota, disponibilidade, sequencia, contagem, indice_semana
+                    preparada, cota, disponibilidade, sequencia, contagem, indice_semana,
+                    limites[indice_semana],
                 )
                 if atribuida is None:
                     continue
