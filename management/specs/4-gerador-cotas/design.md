@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: implemented
+status: audited
 ---
 
 # Design — Gerador por cotas de dia
@@ -52,7 +52,7 @@ os domingos das duas semanas mais apertadas. Sobrava vaga zero justamente onde a
 |---|---|---|
 | `dominio.gerador` | `gerar_escala` | `(loja, quadro, disponibilidade, cobertura, feriados, preferencias, periodo, orcamento=20_000) -> Escala \| Falha` |
 | `dominio.gerador` | `capacidade_folga` | `(disponibilidade, cobertura, feriados, periodo) -> dict[date, int]` |
-| `dominio.gerador` | `atribuir_domingos_de_folga` | `(quadro, disponibilidade, cobertura, feriados, periodo) -> dict[str, date] \| Falha` |
+| `dominio.gerador` | `atribuir_domingos_de_folga` | `(quadro, disponibilidade, cobertura, feriados, periodo, rotacao: int = 0) -> dict[str, date] \| Falha` |
 | `dominio.gerador` | `Falha` | `(codigo: str, detalhe: str)` |
 
 `capacidade_folga` continua existindo e passa a ser usada só pelo Passo 2, para saber as vagas de cada domingo.
@@ -83,6 +83,8 @@ Para cada semana inteira do período e cada pessoa do quadro:
   (`len(candidatos) - alvo >= 1`). Sem isso a atribuição criaria uma semana impossível de cumprir.
 - Em ordem de `colaborador_id`, cada pessoa pega, entre os candidatos, o domingo com **maior número de vagas
   restantes** (`disponíveis(d) - mínimo(d) - usadas(d)`), desempate pela data mais antiga.
+- `rotacao` desloca essa ordem em `rotacao % len(quadro)` posições e nada mais: gera outra atribuição, igualmente
+  determinística. `gerar_escala` percorre as rotações até uma delas fechar o período.
 - Sem candidato para alguém → `Falha` citando o ID e os domingos tentados.
 
 Na L004 o resultado é 07/03 com 3, 14/03 com 1, 21/03 com 1 e 28/03 com 2 — os domingos das semanas 2 e 3 ficam

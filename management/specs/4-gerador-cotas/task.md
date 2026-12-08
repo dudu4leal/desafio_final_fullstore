@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: implemented
+status: audited
 ---
 
 # Tasks — Gerador por cotas de dia

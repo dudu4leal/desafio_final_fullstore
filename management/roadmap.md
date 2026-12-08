@@ -12,7 +12,7 @@ Fluxo (`CONTEXTO-IA.md` §2.1): `proposed` → `planned` → `created` → `veri
 | 1 | [escala-base](specs/1-escala-base/requirements.md) | audited | ADR-001…005, ADR-008 |
 | 2 | [feriado](specs/2-feriado/requirements.md) | audited | 1, ADR-006 |
 | 3 | [gerador-e-painel](specs/3-gerador-e-painel/requirements.md) | audited | 1, 2, ADR-007 |
-| 4 | [gerador-cotas](specs/4-gerador-cotas/requirements.md) | implemented | 3, ADR-007 |
+| 4 | [gerador-cotas](specs/4-gerador-cotas/requirements.md) | audited | 3, ADR-007 |
 
 ```mermaid
 flowchart LR
@@ -46,9 +46,10 @@ A borda, as telas e as regras não mudam.
 3. Spec 3 — auditada. O GERAR resolve a L004 (`POST /api/escala/sugerir` responde 200 em 2,8 s) e a escala
    entregue passou a ser produzida pelo gerador. A auditoria achou quatro divergências (duas de documentação, uma de
    cobertura de teste e uma de tela) e todas foram corrigidas.
-4. Spec 4 — implementada: cotas de dia antes da escolha das pessoas, memoização de arraste, poda pelo arraste
-   que a semana seguinte aceita e orçamento por rotação de domingo. É o mecanismo que roda hoje e o que faz o
-   GERAR fechar a L004. Falta a auditoria.
+4. Spec 4 — auditada: cotas de dia antes da escolha das pessoas, memoização de arraste, poda pelo arraste que a
+   semana seguinte aceita e orçamento por rotação de domingo. É o mecanismo que roda hoje e o que faz o GERAR
+   fechar a L004 em 2,8 s. A auditoria corrigiu dois parâmetros mortos, três lacunas de teste e quatro divergências
+   de documentação.
 
 ## Restrições que valem para todas as specs
 
