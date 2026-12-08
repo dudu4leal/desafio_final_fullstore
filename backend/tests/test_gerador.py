@@ -8,6 +8,9 @@ from datetime import date
 from backend.dominio.gerador import (
     ORCAMENTO_PADRAO,
     Falha,
+    _Contagem,
+    _atribuir,
+    _preparar_semana,
     atribuir_domingos_de_folga,
     capacidade_folga,
     gerar_escala,
@@ -74,6 +77,38 @@ class DomingoDeFolga(unittest.TestCase):
         )
         self.assertIsInstance(resultado, Falha)
         self.assertEqual(resultado.codigo, "SOLVER_SEM_SOLUCAO")
+
+
+class AtribuicaoComCotas(unittest.TestCase):
+    """O contrato do Passo 4 do design: cada dia fecha exatamente a cota pedida.
+
+    Testa as funções internas de propósito: o design nomeia esse contrato, e é ele que garante
+    que a cobertura mínima sai do gerador sem depender de sorte na escolha das pessoas.
+    """
+
+    def test_cotas_fixas_sao_respeitadas(self):
+        quadro = [colaborador("C0001"), colaborador("C0002"), colaborador("C0003")]
+        semana = UMA_SEMANA.semanas()[0]
+        disponibilidade = Disponibilidade(quadro, [])
+        sequencia = {pessoa.id: 0 for pessoa in quadro}
+        preparada = _preparar_semana(
+            semana, quadro, disponibilidade, cobertura(), Feriados(), {}, {}, sequencia
+        )
+        self.assertNotIsInstance(preparada, Falha)
+        cota = {0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3}
+        self.assertEqual(sum(cota.values()), preparada.total_maximo)
+
+        resultado = _atribuir(
+            preparada, cota, disponibilidade, sequencia, _Contagem(ORCAMENTO_PADRAO), 0, None
+        )
+        self.assertIsNotNone(resultado)
+        combinacao, _ = resultado
+
+        por_dia = dict.fromkeys(preparada.abertos, 0)
+        for dias in combinacao.values():
+            for indice in dias:
+                por_dia[indice] += 1
+        self.assertEqual(por_dia, cota)
 
 
 class Busca(unittest.TestCase):
