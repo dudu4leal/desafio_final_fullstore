@@ -10,6 +10,8 @@ Este arquivo é seu. Escreva com as suas palavras, em frases curtas, ao longo do
 
 Tomei a decisão de não usar LLM em runtime por enquanto pelo curto tempo. Prefiro entregar algo funcionando do que pela metade. Se der tempo, implemento. Acabou não dando tempo então não usei LLM, mas fiz o gerador determinístico
 
+Uma ideia que eu tive foi ter um chat com uma IA. Caso alguma mudança mto complexa precisasse ser feita, o lojista poderia explicar pra ela oq precisa e então ela faria a alteração de forma eficiente e eficaz
+
 ## Como testei
 
 rodei python -m unittest, 130 testes
