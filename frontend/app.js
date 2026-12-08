@@ -93,7 +93,9 @@ function desenharColaboradores() {
       colaborador.cargo,
       diaMes(colaborador.data_admissao),
       colaborador.data_desligamento ? diaMes(colaborador.data_desligamento) : "—",
-      `${colaborador.dias_trabalho_semana}x2`,
+      // A semana tem 7 dias: quem trabalha N folga 7-N. Fixar "x2" mostraria 4x2 para o
+      // Otávio, que é 4x3.
+      `${colaborador.dias_trabalho_semana}x${7 - colaborador.dias_trabalho_semana}`,
     ];
     for (const valor of valores) {
       const celula = document.createElement("td");
