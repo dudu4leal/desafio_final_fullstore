@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: verified
+status: implemented
 ---
 
 # Design — Gerador por cotas de dia
@@ -58,7 +58,9 @@ os domingos das duas semanas mais apertadas. Sobrava vaga zero justamente onde a
 `capacidade_folga` continua existindo e passa a ser usada só pelo Passo 2, para saber as vagas de cada domingo.
 `atribuir_domingos_de_folga` mantém a assinatura e muda apenas o critério de escolha.
 
-Internas (não exportadas): `_alvos_da_semana`, `_cotas_da_semana`, `_atribuir_com_cotas`, `_tabela_de_sequencia`.
+Internas (não exportadas), com os nomes que o código usa: `_preparar_semana` (alvos, cotas e dias de cada
+pessoa), `_cota_proporcional`, `_cotas_lexicograficas`, `_atribuir`, `_tabela_de_sequencia`, `_dias_da_pessoa`,
+`_limite_de_arraste` (a poda registrada mais abaixo) e `_Contagem` (orçamento e medição por semana).
 
 ## Algoritmo
 

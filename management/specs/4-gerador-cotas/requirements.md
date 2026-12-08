@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: verified
+status: implemented
 references: [ADR-002, ADR-007]
 ---
 

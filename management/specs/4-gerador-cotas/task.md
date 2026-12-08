@@ -1,6 +1,6 @@
 ---
 name: gerador-cotas
-status: verified
+status: implemented
 ---
 
 # Tasks — Gerador por cotas de dia
@@ -24,7 +24,7 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 - [x] `python -m unittest backend.tests.test_gerador` verde
 - [x] na L004, 14/03 e 21/03 recebem no máximo 1 atribuição cada
 
-**Status:** [x] pending
+**Status:** [x] done
 
 ---
 
@@ -44,7 +44,7 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 - [x] `python -m unittest backend.tests.test_gerador` verde
 - [x] para a semana 2 da L004, `sum(cota) == sum(alvo) == 44`
 
-**Status:** [x] pending
+**Status:** [x] done
 
 ---
 
@@ -63,7 +63,7 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 - [x] `python -m unittest backend.tests.test_gerador` verde
 - [x] uma semana sintética com cotas fixas devolve exatamente as cotas pedidas
 
-**Status:** [x] pending
+**Status:** [x] done
 
 ---
 
@@ -82,7 +82,7 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 - [x] orçamento de 1 nó devolve `Falha`
 - [x] duas execuções produzem JSON idêntico
 
-**Status:** [x] pending
+**Status:** [x] done
 
 ---
 
