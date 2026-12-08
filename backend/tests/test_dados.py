@@ -57,7 +57,8 @@ class DadosReais(unittest.TestCase):
         self.assertEqual(por_id["C0040"].nome, "Otávio")
 
     def test_ferias_lojas_e_cobertura(self):
-        self.assertEqual(len(carregar_ferias(DADOS / "ferias.csv")), 2)
+        # C0035 (férias), C0036 (férias) e C0032 (atestado de 10 a 12/03).
+        self.assertEqual(len(carregar_ferias(DADOS / "ferias.csv")), 3)
         self.assertIn("L004", carregar_lojas(DADOS / "lojas.csv"))
         tabela = carregar_cobertura(DADOS / "cobertura_minima.csv", "L004")
         self.assertEqual(tabela.por_dia_semana["seg"], 5)

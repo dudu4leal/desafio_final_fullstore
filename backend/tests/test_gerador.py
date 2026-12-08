@@ -242,12 +242,16 @@ class InstanciaReal(unittest.TestCase):
             {pessoa.id: 0 for pessoa in pessoas},
         )
         self.assertNotIsInstance(preparada, Falha)
-        self.assertEqual(preparada.total_minimo, 44)
-        self.assertEqual(preparada.total_maximo, 44)
+        # A soma dos mínimos dos 7 dias é 43. Com a C0032 de atestado em 10, 11 e 12/03, ela fica
+        # isenta da regra 1 na semana 2 e o alvo dela vira faixa: 39 no piso, 43 no teto. Ou seja,
+        # a semana fica exatamente na cobertura mínima — qualquer ausência a mais a torna impossível.
+        self.assertEqual(sum(preparada.minimo.values()), 43)
+        self.assertEqual(preparada.total_minimo, 39)
+        self.assertEqual(preparada.total_maximo, 43)
 
-        cota = _cota_proporcional(preparada, 44)
+        cota = _cota_proporcional(preparada, 43)
         self.assertNotIsInstance(cota, Falha)
-        self.assertEqual(sum(cota.values()), 44)
+        self.assertEqual(sum(cota.values()), 43)
         for indice in preparada.abertos:
             self.assertGreaterEqual(cota[indice], preparada.minimo[indice])
             self.assertLessEqual(cota[indice], preparada.superior[indice])
