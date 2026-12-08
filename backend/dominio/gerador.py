@@ -433,7 +433,6 @@ def _cotas_lexicograficas(semana: _Semana, primeira: Mapping[int, int], total: i
 def _atribuir(
     semana: _Semana,
     cota: Mapping[int, int],
-    disponibilidade: Disponibilidade,
     sequencia: Mapping[str, int],
     contagem: _Contagem,
     indice_semana: int,
@@ -574,8 +573,8 @@ def gerar_escala(
         falhas: set[tuple[int, tuple[int, ...]]] = set()
         contagem = _Contagem(orcamento)
         try:
-            if resolver_periodo(
-                loja, semanas, pessoas, disponibilidade, cobertura, feriados,
+            if _resolver_periodo(
+                semanas, pessoas, disponibilidade, cobertura, feriados,
                 preferidas, domingos, sequencia, trabalham, contagem, falhas,
             ):
                 return Escala(
@@ -601,8 +600,8 @@ def gerar_escala(
     )
 
 
-def resolver_periodo(
-    loja, semanas, pessoas, disponibilidade, cobertura, feriados,
+def _resolver_periodo(
+    semanas, pessoas, disponibilidade, cobertura, feriados,
     preferidas, domingos, sequencia, trabalham, contagem, falhas,
 ) -> bool:
     """Resolve as semanas em ordem, guardando em ``falhas`` os estados já provados impossíveis.
@@ -650,8 +649,7 @@ def resolver_periodo(
             for cota in candidatas:
                 contagem.gastar(indice_semana)
                 atribuida = _atribuir(
-                    preparada, cota, disponibilidade, sequencia, contagem, indice_semana,
-                    limites[indice_semana],
+                    preparada, cota, sequencia, contagem, indice_semana, limites[indice_semana]
                 )
                 if atribuida is None:
                     continue
