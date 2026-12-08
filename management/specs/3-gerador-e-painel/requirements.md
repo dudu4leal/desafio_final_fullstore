@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: implemented
+status: audited
 references: [ADR-002, ADR-003, ADR-007]
 ---
 
@@ -37,7 +37,7 @@ interrompido para dizer em que dia cada um trabalha.
 | FR-002 | Preferências como restrição dura | Na proposta, C0033 não trabalha às segundas, C0037 às terças e C0031 aos sábados | V4 |
 | FR-003 | Determinismo | Duas chamadas com os mesmos dados devolvem JSON idêntico, campo a campo, na mesma ordem | V4 |
 | FR-004 | Falha explícita com diagnóstico | Quando não encontra solução, orçamento esgotado ou proposta reprovada, responde 409 `SOLVER_SEM_SOLUCAO` com `detail` citando a semana, o dia e a restrição que travou | V4 |
-| FR-005 | Cadastro em duas etapas | Passo 1 pede ID, nome, cargo, admissão, desligamento e carga; passo 2 mostra os dias da semana. O `POST /api/colaboradores` é único e acontece ao concluir o passo 2; abandonar no passo 1 não grava nada | V4 |
+| FR-005 | Cadastro em duas etapas | Passo 1 pede ID, nome, cargo, admissão e desligamento; passo 2 mostra os dias da semana e é dele que sai a carga: `dias_trabalho_semana` é o número de dias marcados, e sem marcação vale 5. Os dias marcados não são gravados, porque o domínio não tem dia fixo por pessoa (P3 da spec 1, PS2). O `POST /api/colaboradores` é único e acontece ao concluir o passo 2; abandonar no passo 1 não grava nada | V4 |
 | FR-006 | Listagem com ações | `PUT /api/colaboradores/<id>` com corpo válido devolve 200 e altera **uma** linha do CSV; ID inexistente devolve 404 `COLABORADOR_NAO_ENCONTRADO`; `data_desligamento` anterior à admissão devolve 422 `DATA_INVALIDA`. Desligar é a mesma rota com a data preenchida | V4 |
 | FR-007 | Grade com **EDIT** e **GERAR** | EDIT altera **só o estado da grade na tela**, sem requisição de escrita; GERAR preenche a grade com a proposta e também não grava; só Salvar chama `POST /api/escala`. O rodapé mostra `escalados/mínimo` e `—` no dia de feriado | V4 |
 | FR-008 | Salvar em `saida/escala.json` | O arquivo salvo é lido de volta sem perda e no formato do contrato | V4 |

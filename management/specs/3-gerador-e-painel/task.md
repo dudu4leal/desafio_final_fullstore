@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: implemented
+status: audited
 ---
 
 # Tasks — Gerador, telas e painel
@@ -74,7 +74,7 @@ medição do `POST /api/escala/sugerir`; não são promessa.
 **Design References:** passo 2 do algoritmo, **L3**
 **Actions:**
 1. `backend/dominio/gerador.py`: `gerar_escala(quadro, disponibilidade, cobertura, feriados, preferencias,
-   periodo, orcamento=200_000) -> Escala | Falha`.
+   periodo, orcamento=20_000) -> Escala | Falha`.
 2. Enumeração de folgas por pessoa/semana, com as seis podas do design.
 3. Ordem fixa de variáveis e valores; contador de nós e orçamento.
 4. **Antes de tudo:** validar a poda 5 com um caso de mão (L3). `restante < faltando` poda; o contrário trava.
@@ -95,7 +95,7 @@ medição do `POST /api/escala/sugerir`; não são promessa.
 **Requirements Covered:** FR-001, FR-004, C1, C4, E1, E10
 **Design References:** ADR-002, fluxo de dados
 **Actions:**
-1. `servico.sugerir_escala(caminhos, orcamento=200_000) -> Escala`: carrega dados e preferências, chama o
+1. `servico.sugerir_escala(caminhos, orcamento=20_000) -> Escala`: carrega dados e preferências, chama o
    gerador, `verificar()` e `preferencias_atendidas()`; falha vira `ErroAplicacao` 409.
 2. `POST /api/escala/sugerir`: 200 com `{ "data": <escala> }` ou 409 `SOLVER_SEM_SOLUCAO`.
 3. Não gravar arquivo nesse caminho.

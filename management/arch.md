@@ -31,6 +31,8 @@ api → servico → dominio
 | `backend/erros.py` | `ErroAplicacao` e o catálogo `CodigoErro` | nada do projeto |
 | `backend/dominio/modelo.py` | `Periodo`, `Colaborador`, `Ferias`, `Feriados`, `Cobertura`, `Escala`, `Ponto`, `Disponibilidade` | biblioteca padrão |
 | `backend/dominio/regras.py` | `verificar()` e cada regra isolada | `modelo` |
+| `backend/dominio/preferencias.py` | `Preferencia`, `indice_do_dia`, `preferencias_atendidas` | `modelo` |
+| `backend/dominio/gerador.py` | Busca determinística que monta a escala, ou `Falha` com o motivo | `modelo`, `preferencias` |
 | `backend/dados.py` | Ler e gravar CSV de `dados/` e o `escala.json` | `dominio`, `erros` |
 | `backend/validacao.py` | Traduzir o corpo JSON em `Colaborador` | `dominio`, `erros` |
 | `backend/servico.py` | Casos de uso e `Caminhos` | `dominio`, `dados`, `validacao`, `erros` |
@@ -82,6 +84,9 @@ Toda rota é uma chamada ao serviço. O servidor não tem regra de negócio.
 | GET | `/api/escala` | escala salva |
 | POST | `/api/escala` | grava a escala no contrato |
 | POST | `/api/escala/verificar` | pontos de atenção de uma escala |
+| POST | `/api/escala/sugerir` | proposta do gerador; não grava |
+| PUT | `/api/colaboradores/<id>` | altera o colaborador ou preenche o desligamento |
+| GET | `/painel` | página de leitura dos funcionários (`frontend/painel.html`) |
 
 ## Dados
 

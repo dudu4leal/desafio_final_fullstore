@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: implemented
+status: audited
 ---
 
 # Design — Gerador, telas e painel
@@ -48,10 +48,10 @@ O gerador devolve `Escala | Falha` — nunca exceção para caso previsto (E1, E
 | `dominio.gerador` | `Falha` | `(codigo: str, detalhe: str)` |
 | `dominio.gerador` | `capacidade_folga` | `(disponibilidade, cobertura, feriados, periodo) -> dict[date, int]` |
 | `dominio.gerador` | `atribuir_domingos_de_folga` | `(quadro, disponibilidade, cobertura, feriados, periodo) -> dict[str, date] \| Falha` |
-| `dominio.gerador` | `gerar_escala` | `(quadro, disponibilidade, cobertura, feriados, preferencias, periodo, orcamento: int = 200_000) -> Escala \| Falha` |
+| `dominio.gerador` | `gerar_escala` | `(loja, quadro, disponibilidade, cobertura, feriados, preferencias, periodo, orcamento: int = 20_000) -> Escala \| Falha` |
 | `dados` | `carregar_preferencias` | `(caminho: Path) -> list[Preferencia]` |
 | `dados` | `atualizar_colaborador` | `(caminho: Path, colaborador: Colaborador) -> None` |
-| `servico` | `sugerir_escala` | `(caminhos: Caminhos, orcamento: int = 200_000) -> Escala`; levanta `ErroAplicacao` 409 |
+| `servico` | `sugerir_escala` | `(caminhos: Caminhos, orcamento: int = 20_000) -> Escala`; levanta `ErroAplicacao` 409 |
 | `servico` | `alterar_colaborador` | `(caminhos, colaborador_id: str, pedido: object) -> Colaborador` |
 | `servico` | `Caminhos.preferencias` | `raiz / "dados" / "preferencias.csv"` |
 
@@ -72,6 +72,11 @@ O gerador devolve `Escala | Falha` — nunca exceção para caso previsto (E1, E
 | `dados/preferencias.csv` | Preferências explícitas |
 
 ## Algoritmo do gerador
+
+> **O mecanismo dos passos 2 e 3 foi substituído pela [spec 4](../4-gerador-cotas/design.md)**, que trocou a busca
+> por pessoa pela busca por cotas de dia e é o que roda hoje. Os passos abaixo ficam como registro do que a spec 3
+> entregou; o domingo de folga (passo 1) e a aprovação (passo 3) continuam valendo. O orçamento atual é de
+> 20 000 nós por rotação de domingo.
 
 ### Passo 0 — Disponibilidade e capacidade
 
@@ -159,6 +164,9 @@ spec 2. O rodapé de cobertura mostra `—` no dia de feriado.
 
 EDIT altera apenas o estado da grade na tela: nenhuma requisição de escrita parte do clique. GERAR preenche a
 grade com a proposta e também não grava (C4). O único botão que chama `POST /api/escala` é Salvar.
+
+Ao carregar, a tela verifica a escala salva (`POST /api/escala/verificar`) antes de desenhar o painel de pontos:
+sem isso a página abriria dizendo "Nenhum ponto de atenção" só porque ninguém tinha verificado.
 
 O servidor mapeia `/painel` para `frontend/painel.html`; a página carrega `frontend/painel.js`.
 
