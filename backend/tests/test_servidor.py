@@ -207,6 +207,13 @@ class Estaticos(Servidor):
         self.assertEqual(status, 404)
         self.assertEqual(self.json_de(bruto)["error"]["code"], "ROTA_DESCONHECIDA")
 
+    def test_painel_serve_a_pagina_de_leitura(self):
+        # FR-009: /painel é rota fixa que entrega o painel dos funcionários.
+        status, bruto, tipo = self.pedir("GET", "/painel")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", tipo)
+        self.assertEqual(bruto, b"<h1>painel</h1>")
+
     def test_caminho_com_volta_nao_serve_arquivo_de_fora(self):
         status, bruto, _ = self.pedir("GET", "/../dados/lojas.csv")
         self.assertEqual(status, 404)

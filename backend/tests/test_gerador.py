@@ -94,6 +94,8 @@ class Busca(unittest.TestCase):
         resultado = _gerar([colaborador("C0001")], orcamento=1)
         self.assertIsInstance(resultado, Falha)
         self.assertEqual(resultado.codigo, "SOLVER_SEM_SOLUCAO")
+        # FR-004: o diagnóstico diz onde a busca parou, não uma mensagem genérica.
+        self.assertIn("semana de", resultado.detalhe)
 
     def test_instancia_impossivel_devolve_falha(self):
         resultado = _gerar([colaborador("C0001")], minimos=cobertura(seg=3))

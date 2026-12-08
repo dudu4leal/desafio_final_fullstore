@@ -35,6 +35,8 @@ def repositorio_temporario(com_frontend: bool = False) -> Path:
     if com_frontend:
         (raiz / "frontend").mkdir()
         (raiz / "frontend" / "index.html").write_text("<h1>ok</h1>", encoding="utf-8")
+        # /painel é rota fixa do servidor (FR-009): sem o arquivo, a rota devolveria 404.
+        (raiz / "frontend" / "painel.html").write_text("<h1>painel</h1>", encoding="utf-8")
     return raiz
 
 
