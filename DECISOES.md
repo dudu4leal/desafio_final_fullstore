@@ -4,12 +4,15 @@ Este arquivo é seu. Escreva com as suas palavras, em frases curtas, ao longo do
 
 ## O que vou implementar
 
-Pelo curto tempo, vou implementar até o nivel dois. Se der tempo, implementarei o nível 3
+4 specs auditadas, escala gerada pelo próprio sistema, as três preferencias estão atendidas, o Otávio em 4x3 e a decisão de solver determinístico em vez de LLM em runtime
 
 ## O que mudou em relação ao papel
 
-Acabei tendo dificuldades com o claude e não consegui fazer tudo que estava no papel. Implementei o que deu no tempo. Gostaria de ter feito melhor
+Tomei a decisão de não implementar a IA por enquanto pelo curto tempo. Prefiro entregar algo funcionando do que pela metade. Se der tempo, implemento.
+Não deu tempo
 
 ## Como testei
 
-Não consegui realizar os testes
+rodei python-m unittest, 130 testes
+
+também rodei o sistema para fazer os testes. Ela gera a agenda, sendo possível edita-la. O sistema avisa se tiver alguma inconsistencia na escala
