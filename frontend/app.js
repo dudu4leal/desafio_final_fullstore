@@ -311,6 +311,9 @@ async function carregarTudo() {
     estado.trabalham = new Map(
       Object.entries(escala.trabalham || {}).map(([dia, ids]) => [dia, new Set(ids)])
     );
+    // Verifica a escala carregada antes de desenhar. Sem isso o painel abriria dizendo
+    // "nenhum ponto de atenção" só porque ninguém tinha verificado ainda.
+    estado.pontos = (await api("POST", "/api/escala/verificar", escalaAtual())) || [];
   } catch (erro) {
     if (erro.codigo !== "ESCALA_NAO_ENCONTRADA") throw erro;
     estado.trabalham = new Map();
