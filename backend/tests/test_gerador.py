@@ -161,6 +161,29 @@ class Busca(unittest.TestCase):
         self.assertNotIsInstance(resultado, Falha)
         self.assertEqual(preferencias_atendidas(resultado, prefs), [])
 
+    def test_todos_pedem_o_mesmo_dia_e_a_escala_fecha(self):
+        # O pedido é "todos podem pedir o mesmo e temos que fazer isso dar certo": três
+        # pessoas pedindo a mesma segunda, com gente suficiente para cobrir o dia.
+        quadro = [colaborador(f"C000{i}") for i in range(1, 6)]
+        prefs = [Preferencia(f"C000{i}", 0) for i in range(1, 4)]
+        minimos = cobertura(seg=1)
+        resultado = _gerar(quadro, minimos=minimos, prefs=prefs)
+        self.assertNotIsInstance(resultado, Falha, msg=getattr(resultado, "detalhe", ""))
+        self.assertEqual(preferencias_atendidas(resultado, prefs), [])
+        self.assertEqual(
+            verificar(resultado, quadro, Disponibilidade(quadro, []), minimos, Feriados()), []
+        )
+
+    def test_preferencia_que_estoura_a_cobertura_diz_qual_dia(self):
+        # Todo mundo pede segunda e a segunda precisa de 1: o dia não comporta o mínimo.
+        quadro = [colaborador(f"C000{i}") for i in range(1, 4)]
+        prefs = [Preferencia(f"C000{i}", 0) for i in range(1, 4)]
+        resultado = _gerar(quadro, minimos=cobertura(seg=1), prefs=prefs)
+        self.assertIsInstance(resultado, Falha)
+        # C3 da spec 4: o diagnóstico diz onde parou; "nenhuma combinação fecha o período" não serve.
+        self.assertIn("semana de", resultado.detalhe)
+        self.assertIn("não comporta o mínimo", resultado.detalhe)
+
     def test_feriado_reduz_a_carga_da_semana(self):
         ana = colaborador("C0001")
         feriados = [Feriado(PRIMEIRO, "Feriado")]
