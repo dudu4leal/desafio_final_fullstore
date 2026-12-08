@@ -125,14 +125,10 @@ class Busca(unittest.TestCase):
 class AceiteL004(unittest.TestCase):
     """O aceite da spec 4: o gerador resolve a instância real sozinho.
 
-    Hoje **não** resolve: a busca passa as semanas 1 a 3 e esgota o orçamento na semana de
-    22/03. O teste fica marcado como pulado com esse diagnóstico, em vez de ser relaxado ou
-    removido. Quando a busca fechar, basta remover o decorador.
+    O teste roda **sem** passar orçamento, que é o que a borda usa. Ele mede a escala, não o
+    relógio: o tempo é aferido por `curl` no `POST /api/escala/sugerir` (NFR-003).
     """
 
-    @unittest.skip(
-        "busca nao fecha a L004: esgota o orcamento na semana de 22/03"
-    )
     def test_gera_escala_valida_da_loja_real(self):
         from pathlib import Path
 

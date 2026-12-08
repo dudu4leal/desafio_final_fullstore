@@ -168,7 +168,23 @@ class Escrita(Servidor):
         self.assertEqual(status, 404)
         self.assertEqual(self.json_de(bruto)["error"]["code"], "COLABORADOR_NAO_ENCONTRADO")
 
+    def test_sugerir_devolve_200_com_a_escala_aprovada(self):
+        status, bruto, _ = self.pedir("POST", "/api/escala/sugerir", {})
+        self.assertEqual(status, 200)
+        escala = self.json_de(bruto)["data"]
+        self.assertEqual(escala["loja"], "L004")
+        self.assertEqual(escala["inicio"], "2027-03-01")
+        self.assertEqual(escala["fim"], "2027-03-28")
+        self.assertEqual(len(escala["trabalham"]), 27)  # 26/03 é feriado, ninguém trabalha
+        # C4: gerar não grava nada; quem grava é o botão Salvar.
+        self.assertFalse(self.caminhos.escala.exists())
+
     def test_sugerir_devolve_409_quando_nao_fecha(self):
+        # Cobertura que o quadro não tem gente para cumprir: a instância vira impossível.
+        self.caminhos.cobertura.write_text(
+            "loja_id,seg,ter,qua,qui,sex,sab,dom\nL004,99,99,99,99,99,99,99\n",
+            encoding="utf-8",
+        )
         status, bruto, _ = self.pedir("POST", "/api/escala/sugerir", {})
         self.assertEqual(status, 409)
         self.assertEqual(self.json_de(bruto)["error"]["code"], "SOLVER_SEM_SOLUCAO")
