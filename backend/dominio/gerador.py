@@ -47,9 +47,15 @@ class _Contagem:
     orcamento: int
     total: int = 0
     estourou_em: int | None = None
+    motivo: Falha | None = None
     nos: dict[int, int] = field(default_factory=dict)
     estados: dict[int, int] = field(default_factory=dict)
     acertos: dict[int, int] = field(default_factory=dict)
+
+    def anotar(self, falha: Falha) -> None:
+        """Guarda o primeiro motivo concreto de falha (C3: mensagem genérica não serve)."""
+        if self.motivo is None:
+            self.motivo = falha
 
     def gastar(self, indice_semana: int) -> None:
         """Conta um nó visitado e estoura quando o orçamento acaba."""
@@ -584,6 +590,10 @@ def gerar_escala(
                         dia: tuple(sorted(ids)) for dia, ids in sorted(trabalham.items())
                     },
                 )
+            # Terminou sem solução e sem estourar o orçamento: a busca provou que este período
+            # não fecha. O motivo é o de onde a semana travou, não uma mensagem genérica (C3).
+            if contagem.motivo is not None:
+                ultima_falha = contagem.motivo
         except _OrcamentoEsgotado:
             # Guarda a falha que chegou mais longe: é ela que descreve onde o período trava.
             estourou = contagem.estourou_em if contagem.estourou_em is not None else -1
@@ -637,11 +647,13 @@ def _resolver_periodo(
             sequencia,
         )
         if isinstance(preparada, Falha):
+            contagem.anotar(preparada)
             falhas.add(chave)
             return False
         for total in range(preparada.total_maximo, preparada.total_minimo - 1, -1):
             primeira = _cota_proporcional(preparada, total)
             if isinstance(primeira, Falha):
+                contagem.anotar(primeira)
                 continue
             candidatas = itertools.chain(
                 [primeira], _cotas_lexicograficas(preparada, primeira, total)
