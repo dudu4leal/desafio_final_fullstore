@@ -4,15 +4,14 @@ Este arquivo é seu. Escreva com as suas palavras, em frases curtas, ao longo do
 
 ## O que vou implementar
 
-4 specs auditadas, escala gerada pelo próprio sistema, as três preferencias estão atendidas, o Otávio em 4x3 e a decisão de solver determinístico em vez de LLM em runtime
+4 specs auditadas, escala gerada pelo próprio sistema, as três preferências estão atendidas, o Otávio em 4x3 e a decisão de solver determinístico em vez de LLM em runtime
 
 ## O que mudou em relação ao papel
 
-Tomei a decisão de não implementar a IA por enquanto pelo curto tempo. Prefiro entregar algo funcionando do que pela metade. Se der tempo, implemento.
-Não deu tempo
+Tomei a decisão de não usar LLM em runtime por enquanto pelo curto tempo. Prefiro entregar algo funcionando do que pela metade. Se der tempo, implemento. Acabou não dando tempo então não usei LLM, mas fiz o gerador determinístico
 
 ## Como testei
 
-rodei python-m unittest, 130 testes
+rodei python -m unittest, 130 testes
 
-também rodei o sistema para fazer os testes. Ela gera a agenda, sendo possível edita-la. O sistema avisa se tiver alguma inconsistencia na escala
+também rodei o sistema para fazer os testes. O sistema gera a agenda, sendo possível editá-la. O sistema avisa se tiver alguma inconsistência na escala
