@@ -8,8 +8,15 @@
 </head>
 <body>
 <header class="topo">
-  <h1>Escala 5x2</h1>
-  <p id="subtitulo" class="subtitulo">Carregando…</p>
+  <div class="topo-linha">
+    <div class="topo-titulo">
+      <h1>Escala 5x2</h1>
+      <p id="subtitulo" class="subtitulo">Carregando…</p>
+    </div>
+    <nav class="topo-nav">
+      <a class="link" href="/painel">Painel dos funcionários →</a>
+    </nav>
+  </div>
 </header>
 
 <main>
@@ -67,7 +74,7 @@
       </div>
     </div>
     <p class="dica">Clique numa célula para marcar ou desmarcar o trabalho. Quem não está marcado folga.</p>
-    <div class="rolagem">
+    <div class="rolagem rolagem-grade">
       <table id="tabela-escala" class="grade"></table>
     </div>
   </section>
