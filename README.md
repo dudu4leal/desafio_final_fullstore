@@ -10,7 +10,7 @@ Precisa só de **Python 3.10 ou mais novo**, executado da raiz do repositório. 
 não há nada para instalar, nem banco, nem chave de API.
 
 ```bash
-python -m unittest                      # 123 testes (1 pulado, com o motivo no decorator)
+python -m unittest                      # 130 testes, nenhum pulado
 python -m backend.api.servidor          # sobe em http://127.0.0.1:8000/
 python -m backend.api.servidor 8771     # ou em outra porta
 ```
