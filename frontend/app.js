@@ -267,12 +267,17 @@ function desenharPontos() {
   lista.textContent = "";
 
   if (estado.pontos.length === 0) {
-    contador.textContent = estado.alterado ? "não verificado" : "nenhum";
+    const vazia = estado.trabalham.size === 0;
+    contador.textContent = vazia ? "—" : estado.alterado ? "não verificado" : "nenhum";
     const item = document.createElement("li");
     item.className = "vazio";
-    item.textContent = estado.alterado
-      ? "A escala foi alterada. Clique em Verificar para recalcular os pontos de atenção."
-      : "Nenhum ponto de atenção.";
+    if (vazia) {
+      item.textContent = "A grade está vazia. Clique em Gerar para receber a proposta.";
+    } else if (estado.alterado) {
+      item.textContent = "A escala foi alterada. Clique em Verificar para recalcular os pontos de atenção.";
+    } else {
+      item.textContent = "Nenhum ponto de atenção.";
+    }
     lista.appendChild(item);
     return;
   }
@@ -308,22 +313,18 @@ async function carregarTudo() {
     `${diaMes(estado.inicio)} a ${diaMes(estado.fim)}`;
 
   estado.colaboradores = await api("GET", "/api/colaboradores");
-  try {
-    const escala = await api("GET", "/api/escala");
-    estado.trabalham = new Map(
-      Object.entries(escala.trabalham || {}).map(([dia, ids]) => [dia, new Set(ids)])
-    );
-    // Verifica a escala carregada antes de desenhar. Sem isso o painel abriria dizendo
-    // "nenhum ponto de atenção" só porque ninguém tinha verificado ainda.
-    estado.pontos = (await api("POST", "/api/escala/verificar", escalaAtual())) || [];
-  } catch (erro) {
-    if (erro.codigo !== "ESCALA_NAO_ENCONTRADA") throw erro;
-    estado.trabalham = new Map();
-    avisar("Nenhuma escala salva ainda. Monte a grade e clique em Salvar.", false);
-  }
+  // A grade começa vazia, como uma folha em branco: quem preenche é o GERAR (ou o EDIT).
+  // A escala publicada continua visível no painel dos funcionários.
+  estado.trabalham = new Map();
 }
 
 async function salvar() {
+  if (estado.trabalham.size === 0) {
+    // Grade vazia gravaria uma escala sem ninguém, e o verificador acusaria cobertura em
+    // todos os dias. Melhor parar aqui do que estragar a escala publicada.
+    avisar("A grade está vazia. Clique em Gerar ou marque as células antes de salvar.");
+    return;
+  }
   try {
     await api("POST", "/api/escala", escalaAtual());
     estado.alterado = false;

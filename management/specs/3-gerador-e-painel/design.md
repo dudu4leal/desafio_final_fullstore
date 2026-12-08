@@ -165,8 +165,9 @@ spec 2. O rodapé de cobertura mostra `—` no dia de feriado.
 EDIT altera apenas o estado da grade na tela: nenhuma requisição de escrita parte do clique. GERAR preenche a
 grade com a proposta e também não grava (C4). O único botão que chama `POST /api/escala` é Salvar.
 
-Ao carregar, a tela verifica a escala salva (`POST /api/escala/verificar`) antes de desenhar o painel de pontos:
-sem isso a página abriria dizendo "Nenhum ponto de atenção" só porque ninguém tinha verificado.
+A grade **começa vazia**: o lojista abre a tela com a folha em branco e o botão GERAR preenche o período. A
+escala publicada continua visível no painel dos funcionários, que lê `GET /api/escala`. Salvar com a grade vazia
+é recusado na tela — gravaria uma escala sem ninguém e o verificador acusaria cobertura em todos os dias.
 
 O servidor mapeia `/painel` para `frontend/painel.html`; a página carrega `frontend/painel.js`.
 
