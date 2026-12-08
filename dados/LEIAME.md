@@ -10,7 +10,7 @@ Os CSV usam vírgula como separador e UTF-8. No Excel, abra por Dados > De Texto
 | `lojas.csv` | A loja: nome, cidade, tipo, gerente e se abre aos domingos |
 | `colaboradores.csv` | Quem trabalha na loja: cargo, admissão, desligamento e anotações do gerente |
 | `cobertura_minima.csv` | Quantas pessoas a loja precisa ter, no mínimo, em cada dia da semana |
-| `ferias.csv` | Quem tem férias no período, do primeiro ao último dia, inclusive |
+| `ferias.csv` | Ausências programadas: férias ou atestado, do primeiro ao último dia, inclusive. Para o sistema as duas coisas são a mesma: a pessoa não está disponível |
 | `feriados.csv` | Dias em que a loja não abre. Vale para a loja toda |
 | `preferencias.csv` | Dias da semana em que cada pessoa pediu para folgar. São restrições do gerador, não regras |
 
