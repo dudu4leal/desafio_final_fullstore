@@ -28,3 +28,6 @@ LICENSE
 templates/
 package-lock.json
 test_nuget.bat
+
+# backups da ferramenta de edicao
+*.bak.*
