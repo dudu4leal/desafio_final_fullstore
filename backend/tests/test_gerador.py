@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from collections import Counter
 from datetime import date
 
 from backend.dominio.gerador import (
@@ -10,15 +11,24 @@ from backend.dominio.gerador import (
     Falha,
     _Contagem,
     _atribuir,
+    _cota_proporcional,
     _preparar_semana,
     atribuir_domingos_de_folga,
     capacidade_folga,
     gerar_escala,
 )
-from backend.dominio.modelo import Disponibilidade, Feriado, Feriados, Ferias, Periodo
+from backend.dominio.modelo import (
+    Disponibilidade,
+    Escala,
+    Feriado,
+    Feriados,
+    Ferias,
+    Periodo,
+)
 from backend.dominio.preferencias import Preferencia, preferencias_atendidas
 from backend.dominio.regras import verificar
-from backend.tests.apoio import PRIMEIRO, cobertura, colaborador
+from backend.servico import PERIODO
+from backend.tests.apoio import PRIMEIRO, cenario_real, cobertura, colaborador
 
 UMA_SEMANA = Periodo(inicio=PRIMEIRO, fim=date(2027, 3, 7))
 
@@ -99,7 +109,7 @@ class AtribuicaoComCotas(unittest.TestCase):
         self.assertEqual(sum(cota.values()), preparada.total_maximo)
 
         resultado = _atribuir(
-            preparada, cota, disponibilidade, sequencia, _Contagem(ORCAMENTO_PADRAO), 0, None
+            preparada, cota, sequencia, _Contagem(ORCAMENTO_PADRAO), 0, None
         )
         self.assertIsNotNone(resultado)
         combinacao, _ = resultado
@@ -167,25 +177,7 @@ class AceiteL004(unittest.TestCase):
     """
 
     def test_gera_escala_valida_da_loja_real(self):
-        from pathlib import Path
-
-        from backend.dados import (
-            carregar_cobertura,
-            carregar_colaboradores,
-            carregar_feriados,
-            carregar_ferias,
-            carregar_preferencias,
-        )
-        from backend.dominio.modelo import Escala
-        from backend.dominio.regras import verificar
-        from backend.servico import PERIODO, Caminhos
-
-        caminhos = Caminhos(Path(__file__).resolve().parents[2])
-        todos = carregar_colaboradores(caminhos.colaboradores)
-        disponibilidade = Disponibilidade(todos, carregar_ferias(caminhos.ferias))
-        cobertura = carregar_cobertura(caminhos.cobertura, "L004")
-        feriados = Feriados(carregar_feriados(caminhos.feriados))
-        preferencias = carregar_preferencias(caminhos.preferencias)
+        todos, disponibilidade, cobertura, feriados, preferencias = cenario_real()
 
         resultado = gerar_escala(
             "L004", todos, disponibilidade, cobertura, feriados, preferencias, PERIODO
@@ -194,6 +186,48 @@ class AceiteL004(unittest.TestCase):
         self.assertIsInstance(resultado, Escala)
         self.assertEqual(verificar(resultado, todos, disponibilidade, cobertura, feriados), [])
         self.assertEqual(preferencias_atendidas(resultado, preferencias), [])
+
+
+class InstanciaReal(unittest.TestCase):
+    """As afirmações numéricas das Tasks 1 e 2 da spec 4, sobre os dados de verdade."""
+
+    def test_domingo_nao_enche_os_domingos_das_semanas_apertadas(self):
+        # FR-002: encher o domingo das semanas 2 e 3 tira a folga que elas precisam.
+        todos, disponibilidade, cobertura, feriados, _ = cenario_real()
+        pessoas = sorted((pessoa for pessoa in todos if not pessoa.eh_gerente), key=lambda p: p.id)
+        atribuido = atribuir_domingos_de_folga(
+            pessoas, disponibilidade, cobertura, feriados, PERIODO
+        )
+        self.assertNotIsInstance(atribuido, Falha)
+        por_domingo = Counter(atribuido.values())
+        self.assertLessEqual(por_domingo[date(2027, 3, 14)], 1)
+        self.assertLessEqual(por_domingo[date(2027, 3, 21)], 1)
+
+    def test_os_alvos_da_semana_2_somam_44(self):
+        todos, disponibilidade, cobertura, feriados, preferencias = cenario_real()
+        pessoas = sorted((pessoa for pessoa in todos if not pessoa.eh_gerente), key=lambda p: p.id)
+        domingos = atribuir_domingos_de_folga(
+            pessoas, disponibilidade, cobertura, feriados, PERIODO
+        )
+        self.assertNotIsInstance(domingos, Falha)
+        preferidas = {
+            preferencia.colaborador_id: preferencia.dia_semana for preferencia in preferencias
+        }
+        semana = [s for s in PERIODO.semanas() if PERIODO.contem_semana_inteira(s)][1]
+        preparada = _preparar_semana(
+            semana, pessoas, disponibilidade, cobertura, feriados, preferidas, domingos,
+            {pessoa.id: 0 for pessoa in pessoas},
+        )
+        self.assertNotIsInstance(preparada, Falha)
+        self.assertEqual(preparada.total_minimo, 44)
+        self.assertEqual(preparada.total_maximo, 44)
+
+        cota = _cota_proporcional(preparada, 44)
+        self.assertNotIsInstance(cota, Falha)
+        self.assertEqual(sum(cota.values()), 44)
+        for indice in preparada.abertos:
+            self.assertGreaterEqual(cota[indice], preparada.minimo[indice])
+            self.assertLessEqual(cota[indice], preparada.superior[indice])
 
 
 if __name__ == "__main__":

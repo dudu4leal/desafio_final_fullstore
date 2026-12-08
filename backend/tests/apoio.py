@@ -7,7 +7,22 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from backend.dominio.modelo import DIAS_SEMANA, Cobertura, Colaborador, Escala, Periodo
+from backend.dados import (
+    carregar_cobertura,
+    carregar_colaboradores,
+    carregar_feriados,
+    carregar_ferias,
+    carregar_preferencias,
+)
+from backend.dominio.modelo import (
+    DIAS_SEMANA,
+    Cobertura,
+    Colaborador,
+    Disponibilidade,
+    Escala,
+    Feriados,
+    Periodo,
+)
 
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "dados"
@@ -23,6 +38,16 @@ ARQUIVOS_DE_DADOS = (
     "feriados.csv",
     "preferencias.csv",
 )
+
+
+def cenario_real():
+    """Quadro, disponibilidade, cobertura, feriados e preferências da loja real (L004)."""
+    todos = carregar_colaboradores(DADOS / "colaboradores.csv")
+    disponibilidade = Disponibilidade(todos, carregar_ferias(DADOS / "ferias.csv"))
+    cobertura = carregar_cobertura(DADOS / "cobertura_minima.csv", "L004")
+    feriados = Feriados(carregar_feriados(DADOS / "feriados.csv"))
+    preferencias = carregar_preferencias(DADOS / "preferencias.csv")
+    return todos, disponibilidade, cobertura, feriados, preferencias
 
 
 def repositorio_temporario(com_frontend: bool = False) -> Path:
