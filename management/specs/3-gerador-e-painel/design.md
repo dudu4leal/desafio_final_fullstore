@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: verified
+status: implemented
 ---
 
 # Design — Gerador, telas e painel

@@ -1,6 +1,6 @@
 ---
 name: gerador-e-painel
-status: verified
+status: implemented
 references: [ADR-002, ADR-003, ADR-007]
 ---
 

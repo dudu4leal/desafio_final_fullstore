@@ -98,10 +98,10 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 3. Se o gerador não fechar, **não** relaxar o teste: registrar o diagnóstico e reportar.
 
 **Validation:**
-- [ ] `python -m unittest backend.tests.test_gerador` verde, incluindo o aceite
-- [ ] a suíte completa roda em menos de 20 s
+- [x] `python -m unittest backend.tests.test_gerador` verde, incluindo o aceite
+- [x] a suíte completa roda em menos de 20 s (medido: 6,5 s, 124 testes)
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -115,11 +115,11 @@ Ordem obrigatória: spec 3 implementada (o módulo existe e a borda não muda). 
 3. Se o resultado for diferente da escala derivada à mão, o arquivo é substituído — o gerador passa a ser a fonte.
 
 **Validation:**
-- [ ] `verificar.cmd saida\escala.json` imprime `[]`
-- [ ] C0033 sem segunda, C0037 sem terça, C0031 sem sábado
-- [ ] C0030 ausente e ninguém em 26/03
+- [x] `verificar.cmd saida\escala.json` imprime `[]`
+- [x] C0033 sem segunda, C0037 sem terça, C0031 sem sábado
+- [x] C0030 ausente e ninguém em 26/03
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -133,7 +133,9 @@ ainda não fechar, a spec **não** está cumprida: o resultado é o diagnóstico
 
 ## Resultado da implementação
 
-**Tasks 1 a 4 cumpridas. Tasks 5 e 6 não.**
+**As seis tarefas estão cumpridas.** O gerador resolve a L004 sozinho: `gerar_escala` sem passar orçamento devolve
+`Escala` com `verificar() == []` e as três preferências atendidas, e o `POST /api/escala/sugerir` responde **200 em
+2,8 s** (NFR-003 pede até 10 s). O `saida/escala.json` entregue é o que o gerador produziu.
 
 O mecanismo novo funciona: a atribuição do domingo pela maior vaga reproduz o previsto (07/03 com 3, 14/03 com 1,
 21/03 com 1, 28/03 com 2), as cotas por dia são geradas e a atribuição com cotas exatas resolve as semanas 1 a 3
@@ -152,8 +154,9 @@ O que foi descoberto no caminho, e que muda o diagnóstico da spec 3:
    C0037 em arraste baixo para a semana 3 caber. O código agora retrocede entre semanas.
 4. A atribuição do domingo muda o problema: o código tenta variações determinísticas dela.
 
-`saida/escala.json` continua sendo a escala derivada à mão, válida (`verificar.cmd` imprime `[]`). A Task 6 não
-foi executada porque o gerador não produz a escala.
+`saida/escala.json` passou a ser **produzido pelo gerador** (Task 6), como o PS6 exigia. Ele difere da escala que
+tinha sido derivada à mão: mesma cobertura de 27 dias e 191 alocações, mas distribuição diferente — as duas passam
+em `verificar()` com `[]` e atendem as três preferências.
 
 ### Memoização de estados de arraste (Rota A)
 
@@ -181,6 +184,22 @@ Duas medições que corrigem o diagnóstico anterior:
 2. Ordenar as combinações para deixar menos dias seguidos no fim da semana piora muito: a semana 3 colapsa num
    único estado que consome o orçamento inteiro (16,8 s a 200 000). Descartado.
 
-O diagnóstico de orçamento esgotado agora informa a semana e, para cada semana, nós visitados, estados distintos e
-acertos de memo. O próximo passo que a medição aponta é podar pelo arraste que a semana seguinte aceita — o limite
-por pessoa é monotônico e sai de `_maximo_de_dias` —, sem virar a busca de trás para frente.
+O diagnóstico de orçamento esgotado informa a semana e, para cada semana, nós visitados, estados distintos e
+acertos de memo.
+
+### O que fechou a instância
+
+A memoização **sozinha não bastou**, e a poda **sozinha piorou**. Fechou a combinação de duas mudanças, cada uma
+medida em separado antes de ficar:
+
+| Tentativa | Medido com 20 000 nós | Veredito |
+|---|---|---|
+| memoização | estoura na semana 2, 1 084 acertos | corta retrabalho, insuficiente |
+| poda por `_limite_de_arraste` | 176 → 1 estado na semana 3, que consome 389 000 nós a 400 000 | pior sozinha: concentra a busca num estado que ela não refuta |
+| orçamento por rotação | estoura na semana 3, mas uma rotação chega lá com 52 nós (contra 20 000 da rotação zero) | insuficiente sozinha |
+| **poda + orçamento por rotação** | **`Escala` em 2,8 s** | **fecha** |
+
+A leitura: a rotação de domingo certa chega barata à semana 3, e lá a poda impede enumerar as combinações que a
+semana 4 recusaria de qualquer jeito. O orçamento agora é **por rotação** (a que trava não cala as outras) e o
+pior caso — instância que não fecha, todas as rotações esgotando — mede 4,6 s, ainda dentro dos 10 s da NFR-003.
+

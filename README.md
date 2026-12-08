@@ -27,10 +27,11 @@ Para conferir a escala entregue no formato do contrato, sem precisar do servidor
 verificar.cmd saida\escala.json          :: imprime [] quando a escala não tem ponto de atenção
 ```
 
-O resultado esperado para a escala deste repositório é `[]`. O botão **GERAR** (nível 3) existe e é determinístico, mas
-na instância da L004 ele ainda responde **409**: a busca esgota o orçamento de nós e devolve, no `detail`, a semana em
-que parou e os números de cada semana. A escala em `saida/escala.json` é válida e passa no `verificar.cmd` — o estado do
-gerador está em [`management/specs/4-gerador-cotas/task.md`](management/specs/4-gerador-cotas/task.md).
+O resultado esperado para a escala deste repositório é `[]`. O botão **GERAR** (nível 3) monta a escala sozinho: na
+instância da L004 o `POST /api/escala/sugerir` responde em ~2,8 s e a escala devolvida passa em `verificar()` e nas
+três preferências do gerente — o `saida/escala.json` deste repositório foi gerado por ele. Quando o orçamento não
+basta, ele falha com **409** e o `detail` diz em que semana parou e os números de cada semana, em vez de devolver
+escala inválida.
 
 ## Como começar
 

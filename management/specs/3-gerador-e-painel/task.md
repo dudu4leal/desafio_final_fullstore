@@ -1,14 +1,14 @@
 ---
 name: gerador-e-painel
-status: verified
+status: implemented
 ---
 
 # Tasks — Gerador, telas e painel
 
 Ordem obrigatória: specs 1 e 2 `audited`. O gerador usa `verificar()` completo, com feriado.
 
-**Estado:** Tasks 1 e 2 já foram executadas. As demais estão `pending`. As concluídas têm evidência no
-histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
+**Estado:** as nove tarefas foram executadas. As marcadas têm evidência no histórico, na suíte (124 testes) ou na
+medição do `POST /api/escala/sugerir`; não são promessa.
 
 ## Tasks
 
@@ -82,7 +82,7 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 6. Testes 2 a 8 e 12 da estratégia de testes.
 
 **Validation:**
-- [ ] `python -m unittest` verde
+- [x] `python -m unittest` verde
 - [x] orçamento de 1 nó devolve `Falha`, não exceção
 - [x] duas execuções produzem JSON idêntico
 
@@ -102,11 +102,11 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 4. Testes: 200 com `verificar() == []`; 409 em instância impossível.
 
 **Validation:**
-- [ ] `curl -X POST .../api/escala/sugerir` devolve 200 e a escala — **hoje devolve 409**: a busca não fecha a L004 (ver Pendências)
+- [x] `curl -X POST .../api/escala/sugerir` devolve 200 e a escala — medido em **2,8 s** (NFR-003 pede até 10 s)
 - [x] duas chamadas seguidas devolvem o mesmo JSON (teste 16)
 - [x] `saida/escala.json` continua intocado depois da chamada
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -124,7 +124,7 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 
 **Validation:**
 - [x] `git diff` do CSV depois de alterar mostra uma linha modificada
-- [ ] `python -m unittest` verde
+- [x] `python -m unittest` verde
 
 **Status:** [x] done
 
@@ -144,11 +144,11 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 
 **Validation:**
 - [x] `GET /` responde 200 e a grade mostra 28 dias e 11 pessoas
-- [ ] GERAR preenche a grade e Verificar mostra `[]` — **hoje o GERAR devolve 409** com o diagnóstico
+- [x] GERAR preenche a grade e Verificar mostra `[]`
 - [x] Salvar grava `saida/escala.json`; nenhuma requisição de escrita parte do clique numa célula
 - [x] a coluna de 26/03 aparece marcada como feriado
 
-**Status:** [ ] pending
+**Status:** [x] done
 
 ---
 
@@ -195,13 +195,18 @@ histórico (`4a4f6b9` e `62da200`) e na suíte; não são promessa.
 
 ## Pendências
 
-**A busca não fecha a L004.** Com o orçamento que cabe na NFR-003 (20 000 nós, ~2,5 s), o gerador para na semana
-de 15/03 e devolve `SOLVER_SEM_SOLUCAO`. A instância é apertada: a semana 2 tem uma pessoa-dia de folga, os
-sábados 13 e 20 estão no mínimo, e a pré-atribuição do domingo consome capacidade que a semana 3 precisa.
+**Nenhuma.** A busca fechou a L004: `POST /api/escala/sugerir` responde 200 em 2,8 s e a escala devolvida passa em
+`verificar()` com `[]` e nas três preferências. O `saida/escala.json` entregue agora é **produzido pelo gerador**,
+como a spec 4 exigia; ele difere da escala que tinha sido derivada à mão, e é o gerador que passa a ser a fonte.
 
-O `saida/escala.json` entregue foi **derivado por raciocínio** (decisão do participante: solver no app e a IA
-gera a escala), e passa em `verificar.cmd` com `[]`. O botão GERAR existe, é determinístico e falha com
-diagnóstico, mas ainda não produz essa escala sozinho.
+O que fechou a instância, depois de três tentativas medidas (todas em `management/specs/4-gerador-cotas/task.md`):
 
-Próximo passo: nova spec para trocar a busca por uma formulação que resolva a instância (por exemplo, distribuir
-as folgas por dia antes de escolher as pessoas), ou aumentar o orçamento com otimização da busca.
+1. **memoização** dos estados de arraste por semana — cortou o retrabalho, mas sozinha não bastou;
+2. **poda pelo arraste que a semana seguinte aceita** (`_limite_de_arraste`) — sozinha, piorou: concentrava a busca
+   num único estado da semana 3;
+3. **orçamento por rotação de domingo** — sozinha, também não bastou, mas revelou que uma das rotações chega à
+   semana 3 gastando 52 nós, contra 20 000 da rotação zero.
+
+A combinação de 2 e 3 é o que fecha: a rotação boa chega barato na semana 3, e lá a poda impede enumerar as
+combinações que a semana 4 já recusaria. O pior caso (instância que não fecha, todas as 11 rotações esgotando o
+orçamento) mede 4,6 s — ainda dentro dos 10 s da NFR-003.

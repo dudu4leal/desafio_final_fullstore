@@ -146,6 +146,14 @@ Igual à spec 3: `verificar(proposta) == []` e `preferencias_atendidas() == []`.
   continua (chave `(semana, vetor de sequências)`).
 - Nenhum `random`, nenhum `set` como fonte de ordem.
 
+> **Desvio registrado na implementação.** O orçamento passou a ser **por rotação de domingo**, e não um só
+> compartilhado: com um contador único, a primeira rotação que esgotava calava as outras dez, e a escolha do domingo
+> é justamente o que decide se o período fecha. Custo: o pior caso sobe para `nº de rotações × orçamento` (medido em
+> 4,6 s, dentro dos 10 s da NFR-003). Entrou junto uma poda que este design não previa — `_limite_de_arraste`, o
+> maior arraste que a semana seguinte aceita, calculado uma vez por semana, usado para descartar as combinações que
+> terminam acima dele. Sozinha ela piora a busca; com o orçamento por rotação é o que fecha a L004. As três medições
+> estão em [task.md](task.md#o-que-fechou-a-instância).
+
 ## Tratamento de erro
 
 | Operação | Código | Status | Quando |
